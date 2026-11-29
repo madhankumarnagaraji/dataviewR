@@ -15,7 +15,12 @@ test_that("Module: Handles Column Names with Spaces (Quoting)", {
     dataset_name = reactive("messy_data")
   ), {
     # Initialize
-    session$setInputs(columns = names(messy_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(messy_data),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     # Select the column with a space
     session$setInputs(columns = c("Col A"))
@@ -45,7 +50,12 @@ test_that("Module: NA display for character variables shows <NA>", {
     get_data = reactive(char_na_data),
     dataset_name = reactive("char_na_data")
   ), {
-    session$setInputs(columns = names(char_na_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(char_na_data),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     res <- final_df()
 
@@ -71,7 +81,12 @@ test_that("Module: NA display for factor variables shows <NA>", {
     get_data = reactive(factor_data),
     dataset_name = reactive("factor_data")
   ), {
-    session$setInputs(columns = names(factor_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(factor_data),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     res <- final_df()
     res_cat <- res$cat
@@ -110,7 +125,12 @@ test_that("Module: NA display for numeric/integer/logical stays as true NA", {
     get_data = reactive(na_data),
     dataset_name = reactive("na_data")
   ), {
-    session$setInputs(columns = names(na_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(na_data),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     res <- final_df()
 
@@ -149,7 +169,12 @@ test_that("Module: Logical values display as uppercase TRUE/FALSE", {
     get_data = reactive(logical_data),
     dataset_name = reactive("logical_data")
   ), {
-    session$setInputs(columns = names(logical_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(logical_data),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     res <- final_df()
 
@@ -171,7 +196,12 @@ test_that("Module: Generates valid code for complex filters", {
     get_data = reactive(mtcars),
     dataset_name = reactive("mtcars")
   ), {
-    session$setInputs(columns = names(mtcars), filter = "", load = 1)
+    session$setInputs(
+      columns = names(mtcars),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     # Test '%in%' operator
     session$setInputs(filter = "cyl %in% c(4, 6)")
@@ -216,7 +246,12 @@ test_that("Module: Metadata contains expected col_type for new datatypes", {
     get_data = reactive(iris),
     dataset_name = reactive("iris")
   ), {
-    session$setInputs(columns = names(iris), filter = "", load = 1)
+    session$setInputs(
+      columns = names(iris),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     meta <- meta_cols()
 
@@ -255,7 +290,12 @@ test_that("Module: Metadata contains expected col_type for new datatypes", {
     get_data = reactive(typed_data),
     dataset_name = reactive("typed_data")
   ), {
-    session$setInputs(columns = names(typed_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(typed_data),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
 
     cd <- class_df()
 
