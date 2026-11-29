@@ -10,7 +10,6 @@ utils::globalVariables(c(
 #' @noRd
 dataviewer_tab_server <- function(id, get_data, dataset_name) {
   shiny::moduleServer(id, function(input, output, session) {
-
     # --------------------------------------------------
     # REMOVED: "Atomic Batch" Enter Key Handler
     # Filtering is now triggered exclusively by the Submit button.
@@ -314,7 +313,6 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
               valid_filter_out_str(input$filter_out)
 
               df_res
-
             },
             error = function(e) {
               shiny::showNotification(
@@ -747,6 +745,5 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     output$row_info <- shiny::renderText({
       ""
     })
-
   }) # End moduleServer
 }

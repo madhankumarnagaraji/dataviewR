@@ -60,21 +60,21 @@ dataviewer_tab_ui <- function(id) {
         border-radius: 0 4px 4px 0 !important; /* Round only the right corners */
       }
     ")),
-
-    shiny::div(class = "filter-input-container",
-      shiny::div(class = "filter-row",
+    shiny::div(
+      class = "filter-input-container",
+      shiny::div(
+        class = "filter-row",
         shiny::span("Keep Rows", id = ns("label_filter"), class = "filter-label"),
         shiny::textAreaInput(ns("filter"), NULL, value = "", width = "100%", rows = 1)
       ),
-      shiny::div(class = "filter-row",
+      shiny::div(
+        class = "filter-row",
         shiny::span("Exclude Rows", id = ns("label_filter_out"), class = "filter-label"),
         shiny::textAreaInput(ns("filter_out"), NULL, value = "", width = "100%", rows = 1)
       )
     ),
-
     shiny::actionButton(ns("clear"), "Clear Filters"),
     shiny::actionButton(ns("submit"), "Apply Filters"),
-
     shiny::sidebarLayout(
       shiny::sidebarPanel(
         shiny::fluidRow(
@@ -126,7 +126,6 @@ dataviewer_tab_ui <- function(id) {
         ),
         width = 2
       ),
-
       shiny::mainPanel(
         shiny::tags$div(
           class = "table-wrapper",

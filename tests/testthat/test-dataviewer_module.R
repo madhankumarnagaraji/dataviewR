@@ -135,7 +135,6 @@ test_that("Module: Invalid Filter Handling", {
 
     # The valid filter string should remain cleared
     expect_false(grepl("filter\\(", generated_code()))
-
   })
 })
 
