@@ -7,19 +7,15 @@ utils::globalVariables(c(
 ))
 
 #' Internal function for data viewer tab server logic
-#'
 #' @param id The module's namespace ID.
 #' @param get_data A reactive expression returning the dataset.
 #' @param dataset_name A reactive expression returning the dataset's name.
-#'
 #' @noRd
 dataviewer_tab_server <- function(id, get_data, dataset_name) {
   shiny::moduleServer(id, function(input, output, session) {
     # --------------------------------------------------
     # REMOVED: "Atomic Batch" Enter Key Handler
     # Filtering is now triggered exclusively by the Submit button.
-    # Enter key is now handled in the UI via onkeypress on the textInput,
-    # which fires input$enter_trigger. No server-side JS listener needed.
     # --------------------------------------------------
 
     # Null-coalescing helper (base R < 4.4 doesn't have %||%)
@@ -27,8 +23,35 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
     # This reactive value is now internal to the module
     last_action <- shiny::reactiveVal("load")
+
     # FIX: Add initialization flag
     initialized <- shiny::reactiveVal(FALSE)
+
+    # ------------------------------------------------------------------
+    # Store validated filter expressions for code generation (filter_out branch)
+    # ------------------------------------------------------------------
+    valid_filter_str <- shiny::reactiveVal("")
+    valid_filter_out_str <- shiny::reactiveVal("")
+
+    # Toggle blue color for filter labels based on active filters
+    shiny::observe({
+      has_filter <- stringr::str_trim(valid_filter_str()) != ""
+      has_filter_out <- stringr::str_trim(valid_filter_out_str()) != ""
+
+      shinyjs::runjs(sprintf(
+        "if (%s) { $('#%s').addClass('filter-active'); } else { $('#%s').removeClass('filter-active'); }",
+        tolower(as.character(has_filter)), session$ns("label_filter"), session$ns("label_filter")
+      ))
+
+      shinyjs::runjs(sprintf(
+        "if (%s) { $('#%s').addClass('filter-active'); } else { $('#%s').removeClass('filter-active'); }",
+        tolower(as.character(has_filter_out)), session$ns("label_filter_out"), session$ns("label_filter_out")
+      ))
+    })
+
+    # ------------------------------------------------------------------
+    # Interactive filtering reactives
+    # ------------------------------------------------------------------
 
     # Stores the inter filter condition that was last submitted via the modal.
     applied_inter_condition <- shiny::reactiveVal("")
@@ -130,11 +153,17 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
     # Update filter placeholder
     shiny::observe({
-      shiny::updateTextInput(
+      shiny::updateTextAreaInput(
         session, "filter",
         label = NULL,
         value = "",
         placeholder = "Enter a filter condition e.g., mpg > 20 & cyl == 6"
+      )
+      shiny::updateTextAreaInput(
+        session, "filter_out",
+        label = NULL,
+        value = "",
+        placeholder = "Enter a filter_out condition e.g., gear == 3"
       )
     })
 
@@ -143,9 +172,11 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       last_action("submit")
     })
 
+    # Clear both filter textareas and reset all conditions
     shiny::observeEvent(input$clear,
       {
-        shiny::updateTextInput(session, "filter", value = "")
+        shiny::updateTextAreaInput(session, "filter", value = "")
+        shiny::updateTextAreaInput(session, "filter_out", value = "")
         last_action("clear")
       },
       priority = 100
@@ -175,10 +206,12 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
     # ------------------------------------------------------------------
     # Text filter condition
-    # active_text_condition stores last validated text.
-    # "" = no text filter active.
+    # active_text_condition stores last validated keep-rows text filter.
+    # active_filter_out_condition stores last validated exclude-rows filter.
+    # "" = no filter active.
     # ------------------------------------------------------------------
     active_text_condition <- shiny::reactiveVal("")
+    active_filter_out_condition <- shiny::reactiveVal("")
 
     # Backspace to empty - clear immediately without Submit
     # Use identical() to safely handle NULL input$filter on startup
@@ -186,118 +219,169 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       if (identical(trimws(input$filter %||% ""), "")) {
         shiny::removeNotification(id = "filter_error")
         active_text_condition("")
+        valid_filter_str("")
+      }
+      if (identical(trimws(input$filter_out %||% ""), "")) {
+        active_filter_out_condition("")
+        valid_filter_out_str("")
       }
     })
 
-    # Submit / Enter key / Load / Clear
+    # Submit / Load / Clear - validate both filter and filter_out,
+    # store in reactive vals and update valid strings for code generation.
     shiny::observeEvent(
-      c(input$submit, input$enter_trigger, input$load, input$clear),
+      c(input$submit, input$load, input$clear),
       {
-        if (identical(last_action(), "clear") || identical(trimws(input$filter %||% ""), "")) {
-          # Good practice: Ensure error is gone if user clicks Clear
+        if (identical(last_action(), "clear") ||
+          (identical(trimws(input$filter %||% ""), "") &&
+            identical(trimws(input$filter_out %||% ""), ""))) {
           shiny::removeNotification(id = "filter_error")
           active_text_condition("")
+          active_filter_out_condition("")
+          valid_filter_str("")
+          valid_filter_out_str("")
           return()
         }
 
-        tryCatch(
-          {
-            # Clear any previous error notification on success
-            shiny::removeNotification(id = "filter_error")
-            validate_filter_expression(input$filter)
+        has_filter <- stringr::str_trim(input$filter %||% "") != ""
+        has_filter_out <- stringr::str_trim(input$filter_out %||% "") != ""
 
-            # --- PRE-EVALUATION STRICT TYPE CHECK ---
-            # Runs a dry-run with custom operators to catch type mismatches
-            # (e.g. cyl == "6" when cyl is numeric) BEFORE storing the condition.
-            # Only intercepts our custom "Type mismatch:" errors; all others pass through.
-            env <- new.env(parent = globalenv())
+        # --- PRE-EVALUATION STRICT TYPE CHECK ---
+        # Builds a custom-operator env to catch type mismatches before storing.
+        env <- new.env(parent = globalenv())
 
-            get_type_group <- function(x) {
-              if (is.null(x)) {
-                return("null")
-              }
-              if (is.numeric(x)) {
-                return("numeric")
-              }
-              if (is.character(x) || is.factor(x) || is.ordered(x)) {
-                return("character/factor")
-              }
-              if (is.logical(x)) {
-                return("logical")
-              }
-              if (inherits(x, c("Date", "POSIXt", "POSIXct"))) {
-                return("Date/POSIXct")
-              }
-              class(x)[1]
-            }
-
-            make_strict_op <- function(base_op) {
-              function(e1, e2) {
-                if (length(e1) == 0 || length(e2) == 0 ||
-                  all(is.na(e1)) || all(is.na(e2))) {
-                  return(base_op(e1, e2))
-                }
-                tg1 <- get_type_group(e1)
-                tg2 <- get_type_group(e2)
-                if (tg1 != tg2) {
-                  msg <- if (length(e1) >= length(e2)) {
-                    sprintf("Type mismatch: you're passing a %s value to a %s variable.", tg2, tg1)
-                  } else {
-                    sprintf("Type mismatch: you're passing a %s value to a %s variable.", tg1, tg2)
-                  }
-                  stop(msg, call. = FALSE)
-                }
-                base_op(e1, e2)
-              }
-            }
-
-            env$`==` <- make_strict_op(base::`==`)
-            env$`!=` <- make_strict_op(base::`!=`)
-            env$`<` <- make_strict_op(base::`<`)
-            env$`>` <- make_strict_op(base::`>`)
-            env$`<=` <- make_strict_op(base::`<=`)
-            env$`>=` <- make_strict_op(base::`>=`)
-
-            env$`%in%` <- function(x, table) {
-              if (length(x) == 0 || length(table) == 0 ||
-                all(is.na(x)) || all(is.na(table))) {
-                return(base::`%in%`(x, table))
-              }
-              tg1 <- get_type_group(x)
-              tg2 <- get_type_group(table)
-              if (tg1 != tg2) {
-                stop(sprintf(
-                  "Type mismatch: you're passing a %s value to a %s variable.", tg2, tg1
-                ), call. = FALSE)
-              }
-              base::`%in%`(x, table)
-            }
-
-            tryCatch(
-              {
-                parsed <- parse(text = input$filter)
-                for (e in parsed) {
-                  base::eval(e, envir = get_data(), enclos = env)
-                }
-              },
-              error = function(e) {
-                if (grepl("^Type mismatch:", e$message)) stop(e$message, call. = FALSE)
-              }
-            )
-            # ----------------------------------------
-
-            # Type check passed - store condition for combined_filter_df
-            active_text_condition(trimws(input$filter))
-          },
-          error = function(e) {
-            shiny::showNotification(
-              paste0("Invalid filter condition: ", e$message),
-              type     = "error",
-              duration = 5,
-              id       = "filter_error"
-            )
+        get_type_group <- function(x) {
+          if (is.null(x)) {
+            return("null")
           }
-        )
+          if (is.numeric(x)) {
+            return("numeric")
+          }
+          if (is.character(x) || is.factor(x) || is.ordered(x)) {
+            return("character/factor")
+          }
+          if (is.logical(x)) {
+            return("logical")
+          }
+          if (inherits(x, c("Date", "POSIXt", "POSIXct"))) {
+            return("Date/POSIXct")
+          }
+          class(x)[1]
+        }
+
+        make_strict_op <- function(base_op) {
+          function(e1, e2) {
+            if (length(e1) == 0 || length(e2) == 0 ||
+              all(is.na(e1)) || all(is.na(e2))) {
+              return(base_op(e1, e2))
+            }
+            tg1 <- get_type_group(e1)
+            tg2 <- get_type_group(e2)
+            if (tg1 != tg2) {
+              msg <- if (length(e1) >= length(e2)) {
+                sprintf("Type mismatch: you're passing a %s value to a %s variable.", tg2, tg1)
+              } else {
+                sprintf("Type mismatch: you're passing a %s value to a %s variable.", tg1, tg2)
+              }
+              stop(msg, call. = FALSE)
+            }
+            base_op(e1, e2)
+          }
+        }
+
+        env$`==` <- make_strict_op(base::`==`)
+        env$`!=` <- make_strict_op(base::`!=`)
+        env$`<` <- make_strict_op(base::`<`)
+        env$`>` <- make_strict_op(base::`>`)
+        env$`<=` <- make_strict_op(base::`<=`)
+        env$`>=` <- make_strict_op(base::`>=`)
+        env$`%in%` <- function(x, table) {
+          if (length(x) == 0 || length(table) == 0 ||
+            all(is.na(x)) || all(is.na(table))) {
+            return(base::`%in%`(x, table))
+          }
+          tg1 <- get_type_group(x)
+          tg2 <- get_type_group(table)
+          if (tg1 != tg2) {
+            stop(sprintf(
+              "Type mismatch: you're passing a %s value to a %s variable.", tg2, tg1
+            ), call. = FALSE)
+          }
+          base::`%in%`(x, table)
+        }
+
+        # Validate keep-rows filter
+        if (has_filter) {
+          tryCatch(
+            {
+              shiny::removeNotification(id = "filter_error")
+              validate_filter_expression(input$filter)
+
+              tryCatch(
+                {
+                  parsed <- parse(text = input$filter)
+                  for (e in parsed) base::eval(e, envir = get_data(), enclos = env)
+                },
+                error = function(e) {
+                  if (grepl("^Type mismatch:", e$message)) stop(e$message, call. = FALSE)
+                }
+              )
+
+              # Type check passed - store condition
+              active_text_condition(trimws(input$filter))
+              valid_filter_str(input$filter)
+            },
+            error = function(e) {
+              shiny::showNotification(
+                paste0("Invalid filter condition: ", e$message),
+                type     = "error",
+                duration = 5,
+                id       = "filter_error"
+              )
+              active_text_condition("")
+              valid_filter_str("")
+            }
+          )
+        } else {
+          active_text_condition("")
+          valid_filter_str("")
+        }
+
+        # Validate exclude-rows filter
+        if (has_filter_out) {
+          tryCatch(
+            {
+              validate_filter_expression(input$filter_out)
+
+              tryCatch(
+                {
+                  parsed <- parse(text = input$filter_out)
+                  for (e in parsed) base::eval(e, envir = get_data(), enclos = env)
+                },
+                error = function(e) {
+                  if (grepl("^Type mismatch:", e$message)) stop(e$message, call. = FALSE)
+                }
+              )
+
+              # Type check passed - store condition
+              active_filter_out_condition(trimws(input$filter_out))
+              valid_filter_out_str(input$filter_out)
+            },
+            error = function(e) {
+              shiny::showNotification(
+                paste0("Invalid exclude condition: ", e$message),
+                type     = "error",
+                duration = 5,
+                id       = "filter_out_error"
+              )
+              active_filter_out_condition("")
+              valid_filter_out_str("")
+            }
+          )
+        } else {
+          active_filter_out_condition("")
+          valid_filter_out_str("")
+        }
       },
       ignoreInit = TRUE
     )
@@ -308,12 +392,13 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
     # -- Render the modal UI dynamically so pickerInput + filter_data_ui
     #    live inside the module namespace correctly --
+
+    # filter_data_ui must be rendered ONCE and persisted - not recreated
+    # inside showModal every time, as that resets datamods internal state.
     output$inter_modal_ui <- shiny::renderUI({
       NULL
     }) # placeholder only
 
-    # filter_data_ui must be rendered ONCE and persisted - not recreated
-    # inside showModal every time, as that resets datamods internal state.
     output$dm_filter_ui <- shiny::renderUI({
       datamods::filter_data_ui(
         id         = session$ns("dm_filter"),
@@ -673,9 +758,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
          }",
         session$ns("open_inter_modal"),
         if (is_active) {
-          '<i class=\"fa fa-filter\"></i> Interactive Filtering \u2713'
+          paste0('<i class="fa fa-filter"></i> Interactive Filtering ', intToUtf8(0x2713))
         } else {
-          '<i class=\"fa fa-filter\"></i> Interactive Filtering'
+          '<i class="fa fa-filter"></i> Interactive Filtering'
         },
         if (is_active) "#2196F3" else "",
         if (is_active) "white" else "",
@@ -683,8 +768,12 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       ))
 
       shiny::showNotification(
-        if (is_active) "\u2705 Interactive filter applied" else "\u2139\uFE0F No filter active",
-        type     = "message",
+        if (is_active) {
+          paste0(intToUtf8(0x2705), " Interactive filter applied")
+        } else {
+          paste0(intToUtf8(c(0x2139, 0xFE0F)), " No filter active")
+        },
+        type = "message",
         duration = 2
       )
     })
@@ -718,61 +807,107 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         session$ns("open_inter_modal")
       ))
 
-      shiny::showNotification("\u2139\uFE0F Interactive filter cleared", type = "message", duration = 2)
+      shiny::showNotification(
+        paste0(intToUtf8(c(0x2139, 0xFE0F)), " Interactive filter cleared"),
+        type = "message", duration = 2
+      )
     })
 
     # ==================================================================
     # NEW BLOCK 3 - Combined filter
-    # Both filters applied independently to raw get_data(), combined with &
+    # Applies: (1) keep-rows text filter, (2) exclude-rows filter_out,
+    # (3) interactive filter - all applied to raw get_data() in sequence
     # ==================================================================
     combined_filter_df <- shiny::reactive({
       shiny::req(get_data())
 
       text_cond <- active_text_condition()
+      filter_out_cond <- active_filter_out_condition()
       inter_cond <- applied_inter_condition()
 
       has_text <- nchar(trimws(text_cond)) > 0
+      has_filter_out <- nchar(trimws(filter_out_cond)) > 0
       has_inter <- nchar(trimws(inter_cond)) > 0
 
       # Neither active - return raw data
-      if (!has_text && !has_inter) {
+      if (!has_text && !has_filter_out && !has_inter) {
         return(get_data())
       }
 
-      combined_cond <- if (has_text && has_inter) {
-        paste0("(", text_cond, ") & (", inter_cond, ")")
-      } else if (has_text) {
-        text_cond
-      } else {
-        inter_cond
+      df <- get_data()
+
+      # Apply keep-rows filter
+      if (has_text) {
+        df <- tryCatch(
+          dplyr::filter(df, eval(parse(text = text_cond))),
+          error = function(e) {
+            shiny::showNotification(
+              paste0("Filter error: ", e$message),
+              type = "error", duration = 5, id = "combined_filter_error"
+            )
+            df
+          }
+        )
       }
 
-      tryCatch(
-        {
-          dplyr::filter(get_data(), eval(parse(text = combined_cond)))
-        },
-        error = function(e) {
-          shiny::showNotification(
-            paste0("Filter error: ", e$message),
-            type = "error", duration = 5, id = "combined_filter_error"
-          )
-          get_data()
-        }
-      )
+      # Apply exclude-rows filter (negate the condition)
+      if (has_filter_out) {
+        df <- tryCatch(
+          dplyr::filter(df, !(eval(parse(text = filter_out_cond)))),
+          error = function(e) {
+            shiny::showNotification(
+              paste0("Exclude filter error: ", e$message),
+              type = "error", duration = 5, id = "filter_out_apply_error"
+            )
+            df
+          }
+        )
+      }
+
+      # Apply interactive filter
+      if (has_inter) {
+        df <- tryCatch(
+          dplyr::filter(df, eval(parse(text = inter_cond))),
+          error = function(e) {
+            shiny::showNotification(
+              paste0("Interactive filter error: ", e$message),
+              type = "error", duration = 5, id = "inter_filter_error"
+            )
+            df
+          }
+        )
+      }
+
+      df
     })
 
     # ==================================================================
-    # (UNCHANGED structure) Filter code - text box part (Step 1)
+    # Filter code reactives - for generated code output
     # ==================================================================
+
+    # Keep-rows filter code
     filter_code <- shiny::reactive({
       cond <- active_text_condition()
-      if (nchar(trimws(cond)) > 0) paste0("filter(", cond, ")") else NULL
+      if (nchar(trimws(cond)) > 0) {
+        cleaned <- stringr::str_squish(valid_filter_str())
+        paste0("filter(", cleaned, ")")
+      } else {
+        NULL
+      }
     })
 
-    # ==================================================================
-    # NEW BLOCK 4 - Inter filter code (Step 2)
-    # Extracts the stored condition only when inter is active
-    # ==================================================================
+    # Exclude-rows filter code
+    filter_out_code <- shiny::reactive({
+      cond <- active_filter_out_condition()
+      if (nchar(trimws(cond)) > 0) {
+        cleaned <- stringr::str_squish(valid_filter_out_str())
+        paste0("filter(!(", cleaned, "))")
+      } else {
+        NULL
+      }
+    })
+
+    # Interactive filter code (Step 2)
     inter_filter_code <- shiny::reactive({
       cond <- applied_inter_condition()
       if (nchar(trimws(cond)) > 0) paste0("filter(", cond, ")") else NULL
@@ -795,15 +930,15 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       }
     })
 
-    # Generated code - FIX: Don't add pipe when no operations
-    # Includes Step 1 (text filter), Step 2 (inter filter), and select() as needed.
+    # Generated code - includes text filter, filter_out, inter filter, and select()
     generated_code <- shiny::reactive({
       has_filter <- !is.null(filter_code())
+      has_filter_out <- !is.null(filter_out_code())
       has_inter_filter <- !is.null(inter_filter_code())
       has_select <- !is.null(selected_cols_code())
 
-      # If neither filter nor select, just return the dataset name
-      if (!has_filter && !has_inter_filter && !has_select) {
+      # If no operations, just return the dataset name
+      if (!has_filter && !has_filter_out && !has_inter_filter && !has_select) {
         return(paste0(
           "# Generated R Code\n",
           "library(dplyr)\n",
@@ -819,6 +954,12 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
       if (has_filter) {
         line <- paste0("  ", filter_code())
+        if (has_filter_out || has_inter_filter || has_select) line <- paste0(line, " |>")
+        code_lines <- c(code_lines, line)
+      }
+
+      if (has_filter_out) {
+        line <- paste0("  ", filter_out_code())
         if (has_inter_filter || has_select) line <- paste0(line, " |>")
         code_lines <- c(code_lines, line)
       }
@@ -877,7 +1018,6 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       if (length(input$columns) == 0) {
         return(NULL)
       }
-
       dplyr::mutate(
         cols_df(),
         # 1. Handle character/factor NAs (converting to "<NA>")
@@ -934,14 +1074,17 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     )
 
     # --- Metadata Reactives ---
+
     att_cols <- shiny::reactive({
       shiny::req(get_data())
       att_list <- purrr::map(get_data(), attributes)
+
       if (all(purrr::map_lgl(att_list, is.null))) {
         return(tibble::tibble(
           colname = character(), att = character(), value = character()
         ))
       }
+
       purrr::imap_dfr(att_list, function(attr, colname) {
         if (is.null(attr)) {
           return(NULL)
@@ -974,8 +1117,8 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       shiny::req(get_data())
       dplyr::left_join(class_df(), att_cols(), by = "colname") |>
         dplyr::mutate(col_name = dplyr::case_when(
-          col_type == "int" ~ paste0("<span style='font-size:18px'>", "\u0023\uFE0F\u20E3", "</span> ", colname),
-          col_type == "dbl" ~ paste0("<span style='font-size:18px'>", "\u0023\uFE0F\u20E3", "</span> ", colname),
+          col_type == "int" ~ paste0("<span style='font-size:18px'>", intToUtf8(c(0x0023, 0xFE0F, 0x20E3)), "</span> ", colname),
+          col_type == "dbl" ~ paste0("<span style='font-size:18px'>", intToUtf8(c(0x0023, 0xFE0F, 0x20E3)), "</span> ", colname),
           col_type == "chr" ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
           col_type == "fct" ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
           col_type == "lgl" ~ paste0("<span style='font-size:18px'>", "\U0001F501", "</span> ", colname),
