@@ -975,7 +975,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       dplyr::left_join(class_df(), att_cols(), by = "colname") |>
         dplyr::mutate(col_name = dplyr::case_when(
           col_type == "int" ~ paste0("<span style='font-size:18px'>", "\u0023\uFE0F\u20E3", "</span> ", colname),
-          col_type == "dbl" ~ paste0("<span style='font-size:18px'>", "\u0023\uFE0F\u20E3", "</span> ", colname), ,
+          col_type == "dbl" ~ paste0("<span style='font-size:18px'>", "\u0023\uFE0F\u20E3", "</span> ", colname),
           col_type == "chr" ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
           col_type == "fct" ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
           col_type == "lgl" ~ paste0("<span style='font-size:18px'>", "\U0001F501", "</span> ", colname),
