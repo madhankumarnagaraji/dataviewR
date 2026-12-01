@@ -134,13 +134,13 @@ test_that("Module: NA display for numeric/integer/logical stays as true NA", {
 
     res <- final_df()
 
-    # Integer column — second value must remain a true NA
+    # Integer column - second value must remain a true NA
     expect_true(is.na(res$int_col[2]))
 
-    # Double column — second value must remain a true NA
+    # Double column - second value must remain a true NA
     expect_true(is.na(res$dbl_col[2]))
 
-    # Logical column — must have been converted to a factor for display
+    # Logical column - must have been converted to a factor for display
     expect_true(is.factor(res$logi_col))
 
     # "TRUE" and "FALSE" (uppercase) must be factor levels.
@@ -208,7 +208,7 @@ test_that("Module: Generates valid code for complex filters", {
     session$setInputs(submit = 1)
 
     # Check data
-    expect_true(all(filter_df()$cyl %in% c(4, 6)))
+    expect_true(all(combined_filter_df()$cyl %in% c(4, 6)))
 
     # Check code
     code <- generated_code()
@@ -233,7 +233,7 @@ test_that("Module: Metadata contains expected col_type for new datatypes", {
   # 2. labelled::generate_dictionary() only includes columns that have
   #    attributes (labels, etc.) or are recognised types. Plain integer/double/
   #    character columns with no variable labels may be absent from the result.
-  #    We therefore use class_df() — the direct dictionary output — as the
+  #    We therefore use class_df() - the direct dictionary output - as the
   #    ground truth for which columns ARE in the metadata, and only assert
   #    that those columns appear in meta_cols().
   #

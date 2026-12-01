@@ -18,6 +18,7 @@ Imports:
 	shiny (>= 1.11.1),
 	shinyjs,
 	DT,
+	shinyWidgets,
 	dplyr (>= 1.2.0),
 	labelled,
 	forcats,
@@ -29,7 +30,8 @@ Imports:
 	callr,
 	rstudioapi,
 	writexl,
-	tidyselect
+	tidyselect,
+	later
 Suggests: 
     knitr,
     rmarkdown,
