@@ -19,7 +19,7 @@ Imports:
 	shinyjs,
 	DT,
 	shinyWidgets,
-	dplyr,
+	dplyr (>= 1.2.0),
 	labelled,
 	forcats,
 	stringr,
