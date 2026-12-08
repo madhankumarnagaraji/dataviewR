@@ -78,7 +78,7 @@ test_that("Module: Filter Out Logic", {
     expect_equal(nrow(filtered_res), 21)
     expect_false(any(filtered_res$cyl == 4))
     # filter_out is rendered as filter(!(...)) in generated code
-    expect_match(generated_code(), "filter\\(!\\(cyl == 4\\)\\)")
+    expect_match(generated_code(), "filter_out\\(cyl == 4\\)")
     expect_false(grepl("^\\s*filter\\(cyl", generated_code()))
 
     # Combine filter AND filter_out
@@ -89,14 +89,14 @@ test_that("Module: Filter Out Logic", {
     expect_true(all(combined_res$mpg > 15))
     expect_false(any(combined_res$cyl == 4))
     expect_match(generated_code(), "filter\\(mpg > 15\\)")
-    expect_match(generated_code(), "filter\\(!\\(cyl == 4\\)\\)")
+    expect_match(generated_code(), "filter_out\\(cyl == 4\\)")
 
     # Invalid filter_out should leave filter_out condition cleared
     session$setInputs(filter_out = "cyl == 'four'")
     session$setInputs(submit = 3)
     # active_filter_out_condition should be cleared; keep-rows filter unchanged
     expect_equal(active_filter_out_condition(), "")
-    expect_false(grepl("filter\\(!\\(", generated_code()))
+    expect_false(grepl("filter_out\\(", generated_code()))
   })
 })
 
@@ -217,7 +217,7 @@ test_that("Module: R Code Generation", {
     session$setInputs(filter = "", filter_out = "cyl == 4")
     session$setInputs(submit = 4)
     code <- generated_code()
-    expect_match(code, "filter\\(!\\(cyl == 4\\)\\)")
+    expect_match(code, "filter_out\\(cyl == 4\\)")
     expect_match(code, "select\\(mpg, cyl\\)")
     expect_false(grepl("^\\s*filter\\(mpg", code)) # keep-rows cleared
   })
