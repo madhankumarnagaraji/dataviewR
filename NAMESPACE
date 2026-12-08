@@ -55,7 +55,9 @@ importFrom(shiny,
 importFrom(shinyWidgets,
   pickerInput,
   pickerOptions,
-  updatePickerInput
+  updatePickerInput,
+  updateVirtualSelect,
+  virtualSelectInput
 )
 importFrom(shinyjs,
   runjs,

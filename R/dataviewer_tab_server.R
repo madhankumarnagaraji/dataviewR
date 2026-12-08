@@ -30,12 +30,12 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # ------------------------------------------------------------------
     # Store validated filter expressions for code generation
     # ------------------------------------------------------------------
-    valid_filter_str     <- shiny::reactiveVal("")
+    valid_filter_str <- shiny::reactiveVal("")
     valid_filter_out_str <- shiny::reactiveVal("")
 
     # Toggle blue color for filter labels based on active filters
     shiny::observe({
-      has_filter     <- stringr::str_trim(valid_filter_str())     != ""
+      has_filter <- stringr::str_trim(valid_filter_str()) != ""
       has_filter_out <- stringr::str_trim(valid_filter_out_str()) != ""
 
       shinyjs::runjs(sprintf(
@@ -74,28 +74,36 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # ------------------------------------------------------------------
     # Helper: input IDs for custom filter widgets (namespaced)
     # ------------------------------------------------------------------
-    w_id      <- function(v) paste0("ifw_",  v)   # main widget input id
-    na_id     <- function(v) paste0("ifna_", v)   # NA checkbox input id
+    w_id <- function(v) paste0("ifw_", v) # main widget input id
+    na_id <- function(v) paste0("ifna_", v) # NA checkbox input id
 
     # ------------------------------------------------------------------
     # Helper: classify a column into a widget type
     # ------------------------------------------------------------------
     col_widget_type <- function(col) {
-      if (inherits(col, c("Date", "POSIXct", "POSIXt"))) return("date")
-      if (is.logical(col))                               return("logical")
-      if (is.numeric(col) || is.integer(col))            return("numeric")
+      if (inherits(col, c("Date", "POSIXct", "POSIXt"))) {
+        return("date")
+      }
+      if (is.logical(col)) {
+        return("logical")
+      }
+      if (is.numeric(col) || is.integer(col)) {
+        return("numeric")
+      }
       if (is.character(col) || is.factor(col) ||
-          is.ordered(col))                               return("categorical")
-      "categorical"  # fallback
+        is.ordered(col)) {
+        return("categorical")
+      }
+      "categorical" # fallback
     }
 
     # ------------------------------------------------------------------
     # Helper: build one filter widget + NA checkbox for a variable
     # ------------------------------------------------------------------
     make_filter_widget <- function(v, col, stored) {
-      wtype    <- col_widget_type(col)
-      na_val   <- isTRUE(stored$na)
-      any_na   <- anyNA(col)
+      wtype <- col_widget_type(col)
+      na_val <- isTRUE(stored$na)
+      any_na <- anyNA(col)
 
       # Wrapper style: card-like box per variable
       card_style <- paste(
@@ -116,85 +124,86 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
             value = na_val
           )
         )
-      } else NULL
+      } else {
+        NULL
+      }
 
       widget <- switch(wtype,
-
-                       numeric = {
-                         rng <- range(col, na.rm = TRUE)
-                         lo  <- if (!is.null(stored$value) && length(stored$value) == 2) stored$value[1] else rng[1]
-                         hi  <- if (!is.null(stored$value) && length(stored$value) == 2) stored$value[2] else rng[2]
-                         step <- if (is.integer(col)) 1 else {
-                           span <- diff(rng)
-                           if (span == 0) 1 else signif(span / 100, 1)
-                         }
-                         shiny::sliderInput(
-                           session$ns(w_id(v)),
-                           label = NULL,
-                           min   = rng[1], max = rng[2],
-                           value = c(lo, hi),
-                           step  = step,
-                           width = "100%"
-                         )
-                       },
-
-                       categorical = {
-                         choices <- sort(unique(as.character(col[!is.na(col)])))
-                         # Default: nothing selected (user must actively choose values to filter).
-                         # stored$value is NULL only on first open (never saved); character(0) means
-                         # user deliberately cleared all — both render as empty selection.
-                         sel <- if (!is.null(stored$value)) as.character(stored$value) else character(0)
-                         shinyWidgets::virtualSelectInput(
-                           inputId  = session$ns(w_id(v)),
-                           label    = NULL,
-                           choices  = choices,
-                           selected = sel,
-                           multiple = TRUE,
-                           width    = "100%",
-                           search   = TRUE,
-                           showSelectedOptionsFirst = TRUE,
-                           placeholder = "Select values to keep...",
-                           optionsCount = 8,
-                           noOptionsText = "No matching values"
-                         )
-                       },
-
-                       logical = {
-                         choices <- c("TRUE", "FALSE")
-                         col_chr <- as.character(col[!is.na(col)])
-                         avail   <- intersect(choices, unique(col_chr))
-                         # Default: nothing selected.
-                         sel <- if (!is.null(stored$value)) as.character(stored$value) else character(0)
-                         shiny::checkboxGroupInput(
-                           session$ns(w_id(v)),
-                           label    = NULL,
-                           choices  = avail,
-                           selected = sel,
-                           inline   = TRUE
-                         )
-                       },
-
-                       date = {
-                         rng <- range(col, na.rm = TRUE)
-                         lo  <- if (!is.null(stored$value) && length(stored$value) == 2) as.Date(stored$value[1]) else as.Date(rng[1])
-                         hi  <- if (!is.null(stored$value) && length(stored$value) == 2) as.Date(stored$value[2]) else as.Date(rng[2])
-                         shiny::dateRangeInput(
-                           session$ns(w_id(v)),
-                           label = NULL,
-                           start = lo, end = hi,
-                           min   = as.Date(rng[1]), max = as.Date(rng[2]),
-                           width = "100%"
-                         )
-                       }
+        numeric = {
+          rng <- range(col, na.rm = TRUE)
+          lo <- if (!is.null(stored$value) && length(stored$value) == 2) stored$value[1] else rng[1]
+          hi <- if (!is.null(stored$value) && length(stored$value) == 2) stored$value[2] else rng[2]
+          step <- if (is.integer(col)) {
+            1
+          } else {
+            span <- diff(rng)
+            if (span == 0) 1 else signif(span / 100, 1)
+          }
+          shiny::sliderInput(
+            session$ns(w_id(v)),
+            label = NULL,
+            min = rng[1], max = rng[2],
+            value = c(lo, hi),
+            step = step,
+            width = "100%"
+          )
+        },
+        categorical = {
+          choices <- sort(unique(as.character(col[!is.na(col)])))
+          # Default: nothing selected (user must actively choose values to filter).
+          # stored$value is NULL only on first open (never saved); character(0) means
+          # user deliberately cleared all — both render as empty selection.
+          sel <- if (!is.null(stored$value)) as.character(stored$value) else character(0)
+          shinyWidgets::virtualSelectInput(
+            inputId = session$ns(w_id(v)),
+            label = NULL,
+            choices = choices,
+            selected = sel,
+            multiple = TRUE,
+            width = "100%",
+            search = TRUE,
+            showSelectedOptionsFirst = TRUE,
+            placeholder = "Select values to keep...",
+            optionsCount = 8,
+            noOptionsText = "No matching values"
+          )
+        },
+        logical = {
+          choices <- c("TRUE", "FALSE")
+          col_chr <- as.character(col[!is.na(col)])
+          avail <- intersect(choices, unique(col_chr))
+          # Default: nothing selected.
+          sel <- if (!is.null(stored$value)) as.character(stored$value) else character(0)
+          shiny::checkboxGroupInput(
+            session$ns(w_id(v)),
+            label    = NULL,
+            choices  = avail,
+            selected = sel,
+            inline   = TRUE
+          )
+        },
+        date = {
+          rng <- range(col, na.rm = TRUE)
+          lo <- if (!is.null(stored$value) && length(stored$value) == 2) as.Date(stored$value[1]) else as.Date(rng[1])
+          hi <- if (!is.null(stored$value) && length(stored$value) == 2) as.Date(stored$value[2]) else as.Date(rng[2])
+          shiny::dateRangeInput(
+            session$ns(w_id(v)),
+            label = NULL,
+            start = lo, end = hi,
+            min = as.Date(rng[1]), max = as.Date(rng[2]),
+            width = "100%"
+          )
+        }
       )
 
       shiny::div(
         style = card_style,
-        shiny::tags$strong(v,
-                           shiny::tags$span(
-                             style = "font-weight: normal; font-size: 11px; color: #999; margin-left: 6px;",
-                             paste0("(", wtype, ")")
-                           )
+        shiny::tags$strong(
+          v,
+          shiny::tags$span(
+            style = "font-weight: normal; font-size: 11px; color: #999; margin-left: 6px;",
+            paste0("(", wtype, ")")
+          )
         ),
         shiny::div(style = "margin-top: 6px;", widget),
         na_box
@@ -220,10 +229,12 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
       # Only keep vars that exist in the data
       vars <- vars[vars %in% names(data)]
-      if (length(vars) == 0) return(NULL)
+      if (length(vars) == 0) {
+        return(NULL)
+      }
 
       widget_list <- lapply(vars, function(v) {
-        col    <- data[[v]]
+        col <- data[[v]]
         # Read filter_store reactively (no isolate) so stored state is always
         # picked up when the UI rebuilds — this is what restores widget values
         # and NA toggle state on modal reopen.
@@ -247,23 +258,23 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # Persist picker selection
     # ------------------------------------------------------------------
     shiny::observeEvent(input$inter_vars,
-                        {
-                          new_vars <- input$inter_vars
-                          old_vars <- last_inter_vars()
+      {
+        new_vars <- input$inter_vars
+        old_vars <- last_inter_vars()
 
-                          # Initialise store for newly added vars
-                          added <- setdiff(new_vars, old_vars)
-                          data  <- get_data()
-                          if (length(added) > 0 && !is.null(data)) {
-                            for (v in added) {
-                              if (is.null(shiny::isolate(filter_store[[v]]))) {
-                                filter_store[[v]] <- list(value = NULL, na = FALSE)
-                              }
-                            }
-                          }
-                          last_inter_vars(new_vars)
-                        },
-                        ignoreNULL = TRUE
+        # Initialise store for newly added vars
+        added <- setdiff(new_vars, old_vars)
+        data <- get_data()
+        if (length(added) > 0 && !is.null(data)) {
+          for (v in added) {
+            if (is.null(shiny::isolate(filter_store[[v]]))) {
+              filter_store[[v]] <- list(value = NULL, na = FALSE)
+            }
+          }
+        }
+        last_inter_vars(new_vars)
+      },
+      ignoreNULL = TRUE
     )
 
     # ==================================================================
@@ -284,99 +295,98 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     #   numeric/date, narrowed,   NA ON  → range filter | is.na(v)
     # ==================================================================
     build_inter_condition <- function(vars, data) {
-      if (length(vars) == 0 || is.null(data)) return("")
+      if (length(vars) == 0 || is.null(data)) {
+        return("")
+      }
 
       quote_vec <- function(x) paste0('"', gsub('"', '\\\\"', x), '"')
       parts <- character(0)
 
       for (v in vars) {
         if (!(v %in% names(data))) next
-        col    <- data[[v]]
-        wtype  <- col_widget_type(col)
-        val    <- input[[w_id(v)]]
-        nas    <- isTRUE(input[[na_id(v)]])
+        col <- data[[v]]
+        wtype <- col_widget_type(col)
+        val <- input[[w_id(v)]]
+        nas <- isTRUE(input[[na_id(v)]])
         any_na <- anyNA(col)
 
         part <- switch(wtype,
+          numeric = {
+            rng <- range(col, na.rm = TRUE)
+            if (is.null(val) || length(val) != 2) next
+            lo_eq <- isTRUE(all.equal(as.numeric(val[1]), as.numeric(rng[1])))
+            hi_eq <- isTRUE(all.equal(as.numeric(val[2]), as.numeric(rng[2])))
+            is_full <- lo_eq && hi_eq
+            if (!is_full) {
+              expr <- sprintf("%s >= %s & %s <= %s", v, val[1], v, val[2])
+              if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
+              expr
+            } else if (any_na && !nas) {
+              sprintf("!is.na(%s)", v)
+            } else {
+              next
+            }
+          },
+          categorical = {
+            all_vals <- sort(unique(as.character(col[!is.na(col)])))
+            # NULL input means widget just mounted with nothing selected (default).
+            sel <- if (is.null(val)) character(0) else as.character(val)
+            is_full <- length(sel) > 0 && setequal(sel, all_vals)
 
-                       numeric = {
-                         rng <- range(col, na.rm = TRUE)
-                         if (is.null(val) || length(val) != 2) next
-                         lo_eq   <- isTRUE(all.equal(as.numeric(val[1]), as.numeric(rng[1])))
-                         hi_eq   <- isTRUE(all.equal(as.numeric(val[2]), as.numeric(rng[2])))
-                         is_full <- lo_eq && hi_eq
-                         if (!is_full) {
-                           expr <- sprintf("%s >= %s & %s <= %s", v, val[1], v, val[2])
-                           if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
-                           expr
-                         } else if (any_na && !nas) {
-                           sprintf("!is.na(%s)", v)
-                         } else {
-                           next
-                         }
-                       },
+            if (length(sel) == 0) {
+              # Nothing selected:
+              #   NA ON  → show only NA rows
+              #   NA OFF → no-op (widget untouched, don't restrict)
+              if (nas) sprintf("is.na(%s)", v) else next
+            } else if (!is_full) {
+              vals_code <- if (length(sel) == 1) {
+                quote_vec(sel)
+              } else {
+                paste0("c(", paste(quote_vec(sel), collapse = ", "), ")")
+              }
+              expr <- sprintf("%s %%in%% %s", v, vals_code)
+              if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
+              expr
+            } else if (any_na && !nas) {
+              sprintf("!is.na(%s)", v)
+            } else {
+              next
+            }
+          },
+          logical = {
+            avail <- as.character(unique(col[!is.na(col)]))
+            sel <- if (is.null(val)) character(0) else as.character(val)
+            is_full <- length(avail) > 0 && setequal(sel, avail)
 
-                       categorical = {
-                         all_vals <- sort(unique(as.character(col[!is.na(col)])))
-                         # NULL input means widget just mounted with nothing selected (default).
-                         sel <- if (is.null(val)) character(0) else as.character(val)
-                         is_full <- length(sel) > 0 && setequal(sel, all_vals)
-
-                         if (length(sel) == 0) {
-                           # Nothing selected:
-                           #   NA ON  → show only NA rows
-                           #   NA OFF → no-op (widget untouched, don't restrict)
-                           if (nas) sprintf("is.na(%s)", v) else next
-                         } else if (!is_full) {
-                           vals_code <- if (length(sel) == 1) {
-                             quote_vec(sel)
-                           } else {
-                             paste0("c(", paste(quote_vec(sel), collapse = ", "), ")")
-                           }
-                           expr <- sprintf("%s %%in%% %s", v, vals_code)
-                           if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
-                           expr
-                         } else if (any_na && !nas) {
-                           sprintf("!is.na(%s)", v)
-                         } else {
-                           next
-                         }
-                       },
-
-                       logical = {
-                         avail <- as.character(unique(col[!is.na(col)]))
-                         sel   <- if (is.null(val)) character(0) else as.character(val)
-                         is_full <- length(avail) > 0 && setequal(sel, avail)
-
-                         if (length(sel) == 0) {
-                           if (nas) sprintf("is.na(%s)", v) else next
-                         } else if (!is_full) {
-                           bool_vals <- paste(sel, collapse = ", ")
-                           expr <- sprintf("%s %%in%% c(%s)", v, bool_vals)
-                           if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
-                           expr
-                         } else if (any_na && !nas) {
-                           sprintf("!is.na(%s)", v)
-                         } else {
-                           next
-                         }
-                       },
-
-                       date = {
-                         rng <- range(col, na.rm = TRUE)
-                         if (is.null(val) || length(val) != 2) next
-                         lo      <- as.Date(val[1]); hi <- as.Date(val[2])
-                         is_full <- lo <= as.Date(rng[1]) && hi >= as.Date(rng[2])
-                         if (!is_full) {
-                           expr <- sprintf('%s >= as.Date("%s") & %s <= as.Date("%s")', v, format(lo), v, format(hi))
-                           if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
-                           expr
-                         } else if (any_na && !nas) {
-                           sprintf("!is.na(%s)", v)
-                         } else {
-                           next
-                         }
-                       }
+            if (length(sel) == 0) {
+              if (nas) sprintf("is.na(%s)", v) else next
+            } else if (!is_full) {
+              bool_vals <- paste(sel, collapse = ", ")
+              expr <- sprintf("%s %%in%% c(%s)", v, bool_vals)
+              if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
+              expr
+            } else if (any_na && !nas) {
+              sprintf("!is.na(%s)", v)
+            } else {
+              next
+            }
+          },
+          date = {
+            rng <- range(col, na.rm = TRUE)
+            if (is.null(val) || length(val) != 2) next
+            lo <- as.Date(val[1])
+            hi <- as.Date(val[2])
+            is_full <- lo <= as.Date(rng[1]) && hi >= as.Date(rng[2])
+            if (!is_full) {
+              expr <- sprintf('%s >= as.Date("%s") & %s <= as.Date("%s")', v, format(lo), v, format(hi))
+              if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
+              expr
+            } else if (any_na && !nas) {
+              sprintf("!is.na(%s)", v)
+            } else {
+              next
+            }
+          }
         )
 
         if (!is.null(part) && nchar(trimws(part)) > 0) parts <- c(parts, part)
@@ -394,13 +404,15 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # the distinction matters for numeric/date NULL = "not yet rendered").
     # ------------------------------------------------------------------
     save_widget_state <- function(vars, data) {
-      if (length(vars) == 0 || is.null(data)) return()
+      if (length(vars) == 0 || is.null(data)) {
+        return()
+      }
       for (v in vars) {
         if (!(v %in% names(data))) next
-        col   <- data[[v]]
+        col <- data[[v]]
         wtype <- col_widget_type(col)
-        val   <- input[[w_id(v)]]
-        nas   <- isTRUE(input[[na_id(v)]])
+        val <- input[[w_id(v)]]
+        nas <- isTRUE(input[[na_id(v)]])
         # For categorical/logical, NULL means nothing checked — store as character(0)
         # so the widget rebuilds with an empty selection rather than NULL (which
         # make_filter_widget would treat as "no stored value → default empty").
@@ -441,12 +453,12 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     shiny::observe(
       {
         shiny::req(get_data())
-        columns    <- names(get_data())
+        columns <- names(get_data())
         select_all <- isTRUE(input$cols_all)
         shiny::updateCheckboxGroupInput(
           session, "columns",
-          label    = NULL,
-          choices  = columns,
+          label = NULL,
+          choices = columns,
           selected = if (select_all) columns else NULL
         )
         if (!initialized()) initialized(TRUE)
@@ -458,29 +470,31 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     shiny::observe({
       shiny::updateTextAreaInput(
         session, "filter",
-        label       = NULL,
-        value       = "",
+        label = NULL,
+        value = "",
         placeholder = "Enter a filter condition e.g., mpg > 20 & cyl == 6"
       )
       shiny::updateTextAreaInput(
         session, "filter_out",
-        label       = NULL,
-        value       = "",
+        label = NULL,
+        value = "",
         placeholder = "Enter a filter_out condition e.g., gear == 3"
       )
     })
 
     # Track last action
-    shiny::observeEvent(input$submit, { last_action("submit") })
+    shiny::observeEvent(input$submit, {
+      last_action("submit")
+    })
 
     # Clear both filter textareas and reset all conditions
     shiny::observeEvent(input$clear,
-                        {
-                          shiny::updateTextAreaInput(session, "filter",     value = "")
-                          shiny::updateTextAreaInput(session, "filter_out", value = "")
-                          last_action("clear")
-                        },
-                        priority = 100
+      {
+        shiny::updateTextAreaInput(session, "filter", value = "")
+        shiny::updateTextAreaInput(session, "filter_out", value = "")
+        last_action("clear")
+      },
+      priority = 100
     )
 
     validate_filter_expression <- function(expr) {
@@ -492,7 +506,10 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         stop("Potentially unsafe expression detected")
       }
       tryCatch(
-        { parse(text = expr); TRUE },
+        {
+          parse(text = expr)
+          TRUE
+        },
         error = function(e) stop("Invalid R syntax: ", e$message)
       )
     }
@@ -500,7 +517,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # ------------------------------------------------------------------
     # Text filter condition reactiveVals
     # ------------------------------------------------------------------
-    active_text_condition      <- shiny::reactiveVal("")
+    active_text_condition <- shiny::reactiveVal("")
     active_filter_out_condition <- shiny::reactiveVal("")
 
     # Backspace to empty — clear immediately without Submit
@@ -521,8 +538,8 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       c(input$submit, input$load, input$clear),
       {
         if (identical(last_action(), "clear") ||
-            (identical(trimws(input$filter     %||% ""), "") &&
-             identical(trimws(input$filter_out %||% ""), ""))) {
+          (identical(trimws(input$filter %||% ""), "") &&
+            identical(trimws(input$filter_out %||% ""), ""))) {
           shiny::removeNotification(id = "filter_error")
           active_text_condition("")
           active_filter_out_condition("")
@@ -531,49 +548,67 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           return()
         }
 
-        has_filter     <- stringr::str_trim(input$filter     %||% "") != ""
+        has_filter <- stringr::str_trim(input$filter %||% "") != ""
         has_filter_out <- stringr::str_trim(input$filter_out %||% "") != ""
 
         # --- PRE-EVALUATION STRICT TYPE CHECK ---
         env <- new.env(parent = globalenv())
 
         get_type_group <- function(x) {
-          if (is.null(x))                                      return("null")
-          if (is.numeric(x))                                   return("numeric")
-          if (is.character(x) || is.factor(x) || is.ordered(x)) return("character/factor")
-          if (is.logical(x))                                   return("logical")
-          if (inherits(x, c("Date", "POSIXt", "POSIXct")))    return("Date/POSIXct")
+          if (is.null(x)) {
+            return("null")
+          }
+          if (is.numeric(x)) {
+            return("numeric")
+          }
+          if (is.character(x) || is.factor(x) || is.ordered(x)) {
+            return("character/factor")
+          }
+          if (is.logical(x)) {
+            return("logical")
+          }
+          if (inherits(x, c("Date", "POSIXt", "POSIXct"))) {
+            return("Date/POSIXct")
+          }
           class(x)[1]
         }
 
         make_strict_op <- function(base_op) {
           function(e1, e2) {
             if (length(e1) == 0 || length(e2) == 0 ||
-                all(is.na(e1)) || all(is.na(e2))) return(base_op(e1, e2))
-            tg1 <- get_type_group(e1); tg2 <- get_type_group(e2)
+              all(is.na(e1)) || all(is.na(e2))) {
+              return(base_op(e1, e2))
+            }
+            tg1 <- get_type_group(e1)
+            tg2 <- get_type_group(e2)
             if (tg1 != tg2) {
-              msg <- if (length(e1) >= length(e2))
+              msg <- if (length(e1) >= length(e2)) {
                 sprintf("Type mismatch: you're passing a %s value to a %s variable.", tg2, tg1)
-              else
+              } else {
                 sprintf("Type mismatch: you're passing a %s value to a %s variable.", tg1, tg2)
+              }
               stop(msg, call. = FALSE)
             }
             base_op(e1, e2)
           }
         }
 
-        env$`==`  <- make_strict_op(base::`==`)
-        env$`!=`  <- make_strict_op(base::`!=`)
-        env$`<`   <- make_strict_op(base::`<`)
-        env$`>`   <- make_strict_op(base::`>`)
-        env$`<=`  <- make_strict_op(base::`<=`)
-        env$`>=`  <- make_strict_op(base::`>=`)
+        env$`==` <- make_strict_op(base::`==`)
+        env$`!=` <- make_strict_op(base::`!=`)
+        env$`<` <- make_strict_op(base::`<`)
+        env$`>` <- make_strict_op(base::`>`)
+        env$`<=` <- make_strict_op(base::`<=`)
+        env$`>=` <- make_strict_op(base::`>=`)
         env$`%in%` <- function(x, table) {
           if (length(x) == 0 || length(table) == 0 ||
-              all(is.na(x)) || all(is.na(table))) return(base::`%in%`(x, table))
-          tg1 <- get_type_group(x); tg2 <- get_type_group(table)
-          if (tg1 != tg2)
+            all(is.na(x)) || all(is.na(table))) {
+            return(base::`%in%`(x, table))
+          }
+          tg1 <- get_type_group(x)
+          tg2 <- get_type_group(table)
+          if (tg1 != tg2) {
             stop(sprintf("Type mismatch: you're passing a %s value to a %s variable.", tg2, tg1), call. = FALSE)
+          }
           base::`%in%`(x, table)
         }
 
@@ -647,7 +682,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # INTERACTIVE FILTERING MODAL
     # ==================================================================
 
-    output$inter_modal_ui <- shiny::renderUI({ NULL })  # placeholder
+    output$inter_modal_ui <- shiny::renderUI({
+      NULL
+    }) # placeholder
 
     shiny::observeEvent(input$open_inter_modal, {
       # Invalidate the widget renderUI so it re-runs with stored state,
@@ -655,19 +692,19 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       modal_open_count(modal_open_count() + 1L)
 
       shiny::showModal(shiny::modalDialog(
-        title     = "Interactive Filtering",
-        size      = "l",
+        title = "Interactive Filtering",
+        size = "l",
         easyClose = FALSE,
 
         # Variable picker
         shinyWidgets::pickerInput(
-          inputId  = session$ns("inter_vars"),
-          label    = shiny::tags$strong("Select variables to filter:"),
-          choices  = names(get_data()),
+          inputId = session$ns("inter_vars"),
+          label = shiny::tags$strong("Select variables to filter:"),
+          choices = names(get_data()),
           selected = last_inter_vars(),
           multiple = TRUE,
-          width    = "100%",
-          options  = shinyWidgets::pickerOptions(
+          width = "100%",
+          options = shinyWidgets::pickerOptions(
             liveSearch            = TRUE,
             liveSearchPlaceholder = "Search variable...",
             actionsBox            = TRUE,
@@ -680,7 +717,6 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
         # Custom filter widgets (own renderUI — no datamods)
         shiny::uiOutput(session$ns("custom_filter_ui")),
-
         footer = shiny::tagList(
           shiny::actionButton(
             session$ns("inter_clear_all"),
@@ -723,20 +759,22 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
            btn.style.borderColor     = '%s';
          }",
         session$ns("open_inter_modal"),
-        if (is_active)
+        if (is_active) {
           paste0('<i class="fa fa-filter"></i> Interactive Filtering ', intToUtf8(0x2713))
-        else
-          '<i class="fa fa-filter"></i> Interactive Filtering',
+        } else {
+          '<i class="fa fa-filter"></i> Interactive Filtering'
+        },
         if (is_active) "#2196F3" else "",
-        if (is_active) "white"   else "",
+        if (is_active) "white" else "",
         if (is_active) "#1976D2" else ""
       ))
 
       shiny::showNotification(
-        if (is_active)
+        if (is_active) {
           paste0(intToUtf8(0x2705), " Interactive filter applied")
-        else
-          paste0(intToUtf8(c(0x2139, 0xFE0F)), " No filter active"),
+        } else {
+          paste0(intToUtf8(c(0x2139, 0xFE0F)), " No filter active")
+        },
         type = "message", duration = 2
       )
     })
@@ -778,15 +816,17 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     combined_filter_df <- shiny::reactive({
       shiny::req(get_data())
 
-      text_cond       <- active_text_condition()
+      text_cond <- active_text_condition()
       filter_out_cond <- active_filter_out_condition()
-      inter_cond      <- applied_inter_condition()
+      inter_cond <- applied_inter_condition()
 
-      has_text       <- nchar(trimws(text_cond))       > 0
+      has_text <- nchar(trimws(text_cond)) > 0
       has_filter_out <- nchar(trimws(filter_out_cond)) > 0
-      has_inter      <- nchar(trimws(inter_cond))      > 0
+      has_inter <- nchar(trimws(inter_cond)) > 0
 
-      if (!has_text && !has_filter_out && !has_inter) return(get_data())
+      if (!has_text && !has_filter_out && !has_inter) {
+        return(get_data())
+      }
 
       df <- get_data()
 
@@ -795,7 +835,8 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           dplyr::filter(df, eval(parse(text = text_cond))),
           error = function(e) {
             shiny::showNotification(paste0("Filter error: ", e$message),
-                                    type = "error", duration = 5, id = "combined_filter_error")
+              type = "error", duration = 5, id = "combined_filter_error"
+            )
             df
           }
         )
@@ -806,7 +847,8 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           dplyr::filter(df, !(eval(parse(text = filter_out_cond)))),
           error = function(e) {
             shiny::showNotification(paste0("Exclude filter error: ", e$message),
-                                    type = "error", duration = 5, id = "filter_out_apply_error")
+              type = "error", duration = 5, id = "filter_out_apply_error"
+            )
             df
           }
         )
@@ -817,7 +859,8 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           dplyr::filter(df, eval(parse(text = inter_cond))),
           error = function(e) {
             shiny::showNotification(paste0("Interactive filter error: ", e$message),
-                                    type = "error", duration = 5, id = "inter_filter_error")
+              type = "error", duration = 5, id = "inter_filter_error"
+            )
             df
           }
         )
@@ -834,7 +877,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       cond <- active_text_condition()
       if (nchar(trimws(cond)) > 0) {
         paste0("filter(", stringr::str_squish(valid_filter_str()), ")")
-      } else NULL
+      } else {
+        NULL
+      }
     })
 
     # Uses dplyr::filter_out() - available in dplyr >= 1.1.0
@@ -842,7 +887,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       cond <- active_filter_out_condition()
       if (nchar(trimws(cond)) > 0) {
         paste0("filter_out(", stringr::str_squish(valid_filter_out_str()), ")")
-      } else NULL
+      } else {
+        NULL
+      }
     })
 
     inter_filter_code <- shiny::reactive({
@@ -852,19 +899,21 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
     selected_cols_code <- shiny::reactive({
       selected_cols <- input$columns
-      all_cols      <- names(get_data())
+      all_cols <- names(get_data())
       if (length(selected_cols) > 0 && length(selected_cols) < length(all_cols)) {
-        needs_quotes  <- !grepl("^([a-zA-Z]|\\.[a-zA-Z_])[a-zA-Z0-9._]*$", selected_cols)
+        needs_quotes <- !grepl("^([a-zA-Z]|\\.[a-zA-Z_])[a-zA-Z0-9._]*$", selected_cols)
         formatted_cols <- ifelse(needs_quotes, paste0("`", selected_cols, "`"), selected_cols)
         paste0("select(", paste(formatted_cols, collapse = ", "), ")")
-      } else NULL
+      } else {
+        NULL
+      }
     })
 
     generated_code <- shiny::reactive({
-      has_filter      <- !is.null(filter_code())
-      has_filter_out  <- !is.null(filter_out_code())
+      has_filter <- !is.null(filter_code())
+      has_filter_out <- !is.null(filter_out_code())
       has_inter_filter <- !is.null(inter_filter_code())
-      has_select      <- !is.null(selected_cols_code())
+      has_select <- !is.null(selected_cols_code())
 
       if (!has_filter && !has_filter_out && !has_inter_filter && !has_select) {
         return(paste0("# Generated R Code\nlibrary(dplyr)\n", dataset_name()))
@@ -908,7 +957,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         shiny::br(),
         shiny::actionButton(session$ns("copy_btn"), "Copy"),
         easyClose = TRUE,
-        footer    = shiny::modalButton("Close")
+        footer = shiny::modalButton("Close")
       ))
     })
 
@@ -928,7 +977,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     })
 
     final_df <- shiny::reactive({
-      if (length(input$columns) == 0) return(NULL)
+      if (length(input$columns) == 0) {
+        return(NULL)
+      }
       dplyr::mutate(
         cols_df(),
         dplyr::across(
@@ -947,7 +998,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # ==================================================================
     output$download_csv <- shiny::downloadHandler(
       filename = function() paste0(dataset_name(), "_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".csv"),
-      content  = function(file) {
+      content = function(file) {
         df <- final_df() %||% data.frame()
         utils::write.csv(df, file, row.names = FALSE)
       }
@@ -955,7 +1006,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
     output$download_excel <- shiny::downloadHandler(
       filename = function() paste0(dataset_name(), "_", format(Sys.time(), "%Y%m%d_%H%M%S"), ".xlsx"),
-      content  = function(file) {
+      content = function(file) {
         df <- final_df() %||% data.frame()
         writexl::write_xlsx(df, file)
       }
@@ -971,7 +1022,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         return(tibble::tibble(colname = character(), att = character(), value = character()))
       }
       purrr::imap_dfr(att_list, function(attr, colname) {
-        if (is.null(attr)) return(NULL)
+        if (is.null(attr)) {
+          return(NULL)
+        }
         tibble::tibble(colname = colname, att = names(attr), value = as.character(attr))
       })
     })
@@ -982,24 +1035,26 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       if (is.null(dict) || nrow(dict) == 0) {
         return(tibble::tibble(pos = integer(), colname = character(), col_type = character()))
       }
-      dict |> dplyr::mutate(colname = .data$variable) |> dplyr::select(pos, colname, col_type)
+      dict |>
+        dplyr::mutate(colname = .data$variable) |>
+        dplyr::select(pos, colname, col_type)
     })
 
     meta_cols <- shiny::reactive({
       shiny::req(get_data())
       dplyr::left_join(class_df(), att_cols(), by = "colname") |>
         dplyr::mutate(col_name = dplyr::case_when(
-          col_type == "int"    ~ paste0("<span style='font-size:18px'>", intToUtf8(c(0x0023, 0xFE0F, 0x20E3)), "</span> ", colname),
-          col_type == "dbl"    ~ paste0("<span style='font-size:18px'>", intToUtf8(c(0x0023, 0xFE0F, 0x20E3)), "</span> ", colname),
-          col_type == "chr"    ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
-          col_type == "fct"    ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
-          col_type == "lgl"    ~ paste0("<span style='font-size:18px'>", "\U0001F501", "</span> ", colname),
-          col_type == "date"   ~ paste0("<span style='font-size:18px'>", "\U0001F4C5", "</span> ", colname),
-          col_type == "dttm"   ~ paste0("<span style='font-size:18px'>", "\U0001F4C5\U0001F552", "</span> ", colname),
+          col_type == "int" ~ paste0("<span style='font-size:18px'>", intToUtf8(c(0x0023, 0xFE0F, 0x20E3)), "</span> ", colname),
+          col_type == "dbl" ~ paste0("<span style='font-size:18px'>", intToUtf8(c(0x0023, 0xFE0F, 0x20E3)), "</span> ", colname),
+          col_type == "chr" ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
+          col_type == "fct" ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname),
+          col_type == "lgl" ~ paste0("<span style='font-size:18px'>", "\U0001F501", "</span> ", colname),
+          col_type == "date" ~ paste0("<span style='font-size:18px'>", "\U0001F4C5", "</span> ", colname),
+          col_type == "dttm" ~ paste0("<span style='font-size:18px'>", "\U0001F4C5\U0001F552", "</span> ", colname),
           col_type == "Period" ~ paste0("<span style='font-size:18px'>", "\U0001F552", "</span> ", colname),
-          col_type == "time"   ~ paste0("<span style='font-size:18px'>", "\U0001F552", "</span> ", colname),
-          col_type == "drtn"   ~ paste0("<span style='font-size:18px'>", "\U0001F552", "</span> ", colname),
-          TRUE                 ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname)
+          col_type == "time" ~ paste0("<span style='font-size:18px'>", "\U0001F552", "</span> ", colname),
+          col_type == "drtn" ~ paste0("<span style='font-size:18px'>", "\U0001F552", "</span> ", colname),
+          TRUE ~ paste0("<span style='font-size:18px'>", "\U0001F520", "</span> ", colname)
         )) |>
         dplyr::select(pos, col_name, att, value) |>
         labelled::set_variable_labels(col_name = "Variable Name", att = "Attribute", value = "Value")
@@ -1016,8 +1071,12 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     }
 
     output$metainfo <- shiny::renderTable(
-      { shiny::req(get_data()); render_meta_table() },
-      bordered = TRUE, sanitize.text.function = identity
+      {
+        shiny::req(get_data())
+        render_meta_table()
+      },
+      bordered = TRUE,
+      sanitize.text.function = identity
     )
 
     shiny::observeEvent(input$popout_meta, {
@@ -1065,20 +1124,20 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       DT::datatable(
         df,
         extensions = c("Buttons", "KeyTable"),
-        filter     = "top",
-        class      = "cell-border stripe hover nowrap",
-        selection  = "none",
-        options    = list(
-          pageLength      = 500,
+        filter = "top",
+        class = "cell-border stripe hover nowrap",
+        selection = "none",
+        options = list(
+          pageLength = 500,
           scroller.rowHeight = "auto",
-          scrollCollapse  = FALSE,
-          autoWidth       = FALSE,
+          scrollCollapse = FALSE,
+          autoWidth = FALSE,
           searchHighlight = TRUE,
-          keys            = TRUE,
-          dom             = "Bfrtip",
-          rowCallback     = DT::JS(row_callback_js),
-          buttons         = list("copy"),
-          drawCallback    = DT::JS(sprintf("
+          keys = TRUE,
+          dom = "Bfrtip",
+          rowCallback = DT::JS(row_callback_js),
+          buttons = list("copy"),
+          drawCallback = DT::JS(sprintf("
             function(settings) {
               var tableId = '%s';
               if (window && window.ensureDTFooterMovedTop) {
@@ -1111,7 +1170,8 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       ))
     })
 
-    output$row_info <- shiny::renderText({ "" })
-
+    output$row_info <- shiny::renderText({
+      ""
+    })
   }) # End moduleServer
 }
