@@ -113,10 +113,35 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     }
 
     # ------------------------------------------------------------------
+    # Helper: map col_type to the same icon used in Attribute Info table
+    # ------------------------------------------------------------------
+    col_type_icon <- function(col_type) {
+      ctype <- if (!is.null(col_type) && length(col_type) == 1) {
+        as.character(col_type)
+      } else {
+        NA_character_
+      }
+      dplyr::case_when(
+        ctype == "int" ~ intToUtf8(c(0x0023, 0xFE0F, 0x20E3)),
+        ctype == "dbl" ~ intToUtf8(c(0x0023, 0xFE0F, 0x20E3)),
+        ctype == "chr" ~ "\U0001F520",
+        ctype == "fct" ~ "\U0001F520",
+        ctype == "lgl" ~ "\U0001F501",
+        ctype == "date" ~ "\U0001F4C5",
+        ctype == "dttm" ~ "\U0001F4C5\U0001F552",
+        ctype == "Period" ~ "\U0001F552",
+        ctype == "time" ~ "\U0001F552",
+        ctype == "drtn" ~ "\U0001F552",
+        TRUE ~ "\U0001F520"
+      )
+    }
+
+    # ------------------------------------------------------------------
     # Helper: build one filter widget + NA checkbox for a variable
     # ------------------------------------------------------------------
-    make_filter_widget <- function(v, col, stored) {
+    make_filter_widget <- function(v, col, stored, col_type = NULL) {
       wtype <- col_widget_type(col)
+      icon_char <- col_type_icon(col_type)
       na_val <- isTRUE(stored$na %||% TRUE)
       any_na <- anyNA(col)
 
@@ -148,7 +173,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           finite_vals <- col[is.finite(col)]
           if (length(finite_vals) == 0) {
             shiny::div(
-              style = "color: #999; font-style: italic; font-size: 12px;",
+              style = "color: #777; font-style: italic; font-weight: 600; font-size: 12px;",
               "All values are NA."
             )
           } else {
@@ -206,7 +231,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         date = {
           if (all(is.na(col))) {
             shiny::div(
-              style = "color: #999; font-style: italic; font-size: 12px;",
+              style = "color: #777; font-style: italic; font-weight: 600; font-size: 12px;",
               "All values are NA."
             )
           } else {
@@ -226,12 +251,10 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
       shiny::div(
         style = card_style,
-        shiny::tags$strong(
-          v,
-          shiny::tags$span(
-            style = "font-weight: normal; font-size: 11px; color: #999; margin-left: 6px;",
-            paste0("(", wtype, ")")
-          )
+        shiny::tags$div(
+          shiny::tags$span(style = "font-size:18px", icon_char),
+          " ",
+          shiny::tags$strong(v)
         ),
         shiny::div(style = "margin-top: 6px;", widget),
         na_box
@@ -286,13 +309,15 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         NULL
       }
 
+      dict_df <- class_df()
       widget_list <- lapply(supported_vars, function(v) {
         col <- data[[v]]
         # Read filter_store reactively (no isolate) so stored state is always
         # picked up when the UI rebuilds — this is what restores widget values
         # and NA toggle state on modal reopen.
         stored <- filter_store[[v]] %||% list(value = NULL, na = TRUE)
-        make_filter_widget(v, col, stored)
+        dtype <- dict_df$col_type[match(v, dict_df$colname)]
+        make_filter_widget(v, col, stored, col_type = dtype)
       })
 
       shiny::div(
