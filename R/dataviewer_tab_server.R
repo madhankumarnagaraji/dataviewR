@@ -78,10 +78,25 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     na_id <- function(v) paste0("ifna_", v) # NA checkbox input id
 
     # ------------------------------------------------------------------
+    # Helper: map categorical index keys back to exact unescaped values
+    # ------------------------------------------------------------------
+    decode_cat_selection <- function(val, all_vals) {
+      if (is.null(val) || length(val) == 0) {
+        return(character(0))
+      }
+      idx <- as.integer(val)
+      idx <- idx[!is.na(idx) & idx >= 1L & idx <= length(all_vals)]
+      all_vals[idx]
+    }
+
+    # ------------------------------------------------------------------
     # Helper: classify a column into a widget type
     # ------------------------------------------------------------------
     col_widget_type <- function(col) {
-      if (inherits(col, c("Date", "POSIXct", "POSIXt"))) {
+      if (inherits(col, c("POSIXct", "POSIXt"))) {
+        return("unsupported")
+      }
+      if (inherits(col, "Date")) {
         return("date")
       }
       if (is.logical(col)) {
@@ -146,15 +161,17 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         },
         categorical = {
           choices <- sort(unique(as.character(col[!is.na(col)])))
+          choice_map <- stats::setNames(as.character(seq_along(choices)), choices)
           # Default: nothing selected (user must actively choose values to filter).
           # stored$value is NULL only on first open (never saved); character(0) means
           # user deliberately cleared all — both render as empty selection.
           sel <- if (!is.null(stored$value)) as.character(stored$value) else character(0)
+          sel_keys <- as.character(stats::na.omit(match(sel, choices)))
           shinyWidgets::virtualSelectInput(
             inputId = session$ns(w_id(v)),
             label = NULL,
-            choices = choices,
-            selected = sel,
+            choices = choice_map,
+            selected = sel_keys,
             multiple = TRUE,
             width = "100%",
             search = TRUE,
@@ -229,7 +246,32 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         return(NULL)
       }
 
-      widget_list <- lapply(vars, function(v) {
+      is_unsupported <- vapply(
+        vars,
+        function(v) col_widget_type(data[[v]]) == "unsupported",
+        logical(1)
+      )
+      unsupported_vars <- vars[is_unsupported]
+      supported_vars <- vars[!is_unsupported]
+
+      unsupported_notice <- if (length(unsupported_vars) > 0) {
+        shiny::div(
+          style = paste(
+            "border: 1px solid #bce8f1; border-radius: 4px;",
+            "padding: 10px 12px; margin-bottom: 10px;",
+            "background: #d9edf7; color: #31708f; font-size: 13px;"
+          ),
+          shiny::tags$strong(
+            paste0("No filter widget for: ", paste(unsupported_vars, collapse = ", "))
+          ),
+          shiny::tags$br(),
+          "These column(s) are not available for interactive filtering. Use the 'Filter' text box instead."
+        )
+      } else {
+        NULL
+      }
+
+      widget_list <- lapply(supported_vars, function(v) {
         col <- data[[v]]
         # Read filter_store reactively (no isolate) so stored state is always
         # picked up when the UI rebuilds — this is what restores widget values
@@ -246,6 +288,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         shiny::tags$style(shiny::HTML("
           .vscomp-dropbox-container { z-index: 9999 !important; }
         ")),
+        unsupported_notice,
         widget_list
       )
     })
@@ -303,6 +346,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         if (!(v %in% names(data))) next
         col <- data[[v]]
         wtype <- col_widget_type(col)
+        if (wtype == "unsupported") next
         val <- input[[w_id(v)]]
         nas <- isTRUE(input[[na_id(v)]])
         any_na <- anyNA(col)
@@ -348,7 +392,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           categorical = {
             all_vals <- sort(unique(as.character(col[!is.na(col)])))
             # NULL input means widget just mounted with nothing selected (default).
-            sel <- if (is.null(val)) character(0) else as.character(val)
+            sel <- decode_cat_selection(val, all_vals)
             is_full <- length(sel) > 0 && setequal(sel, all_vals)
 
             if (length(sel) == 0) {
@@ -429,8 +473,13 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         if (!(v %in% names(data))) next
         col <- data[[v]]
         wtype <- col_widget_type(col)
+        if (wtype == "unsupported") next
         val <- input[[w_id(v)]]
         nas <- isTRUE(input[[na_id(v)]])
+        if (wtype == "categorical") {
+          all_vals <- sort(unique(as.character(col[!is.na(col)])))
+          val <- decode_cat_selection(val, all_vals)
+        }
         # For categorical/logical, NULL means nothing checked — store as character(0)
         # so the widget rebuilds with an empty selection rather than NULL (which
         # make_filter_widget would treat as "no stored value → default empty").
