@@ -117,7 +117,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # ------------------------------------------------------------------
     make_filter_widget <- function(v, col, stored) {
       wtype <- col_widget_type(col)
-      na_val <- isTRUE(stored$na)
+      na_val <- isTRUE(stored$na %||% TRUE)
       any_na <- anyNA(col)
 
       # Wrapper style: card-like box per variable
@@ -291,7 +291,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         # Read filter_store reactively (no isolate) so stored state is always
         # picked up when the UI rebuilds — this is what restores widget values
         # and NA toggle state on modal reopen.
-        stored <- filter_store[[v]] %||% list(value = NULL, na = FALSE)
+        stored <- filter_store[[v]] %||% list(value = NULL, na = TRUE)
         make_filter_widget(v, col, stored)
       })
 
@@ -322,7 +322,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         if (length(added) > 0 && !is.null(data)) {
           for (v in added) {
             if (is.null(shiny::isolate(filter_store[[v]]))) {
-              filter_store[[v]] <- list(value = NULL, na = FALSE)
+              filter_store[[v]] <- list(value = NULL, na = TRUE)
             }
           }
         }
@@ -336,10 +336,10 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # Build the filter condition from widget inputs + NA checkboxes
     # Called at Submit time — reads live input values directly.
     #
-    # Semantics (default = nothing selected):
-    #   categorical/logical, nothing selected, NA OFF → no condition for this var
+    # Semantics (default = nothing selected, NA ON):
+    #   categorical/logical, nothing selected, NA ON  → no condition for this var
     #                                                   (widget untouched = "no filter")
-    #   categorical/logical, nothing selected, NA ON  → is.na(v)
+    #   categorical/logical, nothing selected, NA OFF → !is.na(v)   [exclude NAs]
     #   categorical/logical, some selected,    NA OFF → v %in% c(...)
     #   categorical/logical, some selected,    NA ON  → v %in% c(...) | is.na(v)
     #   categorical/logical, all selected,     NA OFF → !is.na(v)   [exclude NAs]
@@ -363,14 +363,14 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         wtype <- col_widget_type(col)
         if (wtype == "unsupported") next
         val <- input[[w_id(v)]]
-        nas <- isTRUE(input[[na_id(v)]])
+        nas <- if (is.null(input[[na_id(v)]])) TRUE else isTRUE(input[[na_id(v)]])
         any_na <- anyNA(col)
 
         part <- switch(wtype,
           numeric = {
             finite_vals <- col[is.finite(col)]
             if (length(finite_vals) == 0) {
-              if (nas) sprintf("is.na(%s)", v) else next
+              if (any_na && !nas) sprintf("!is.na(%s)", v) else next
             } else {
               rng <- range(finite_vals)
               if (is.null(val) || length(val) != 2) next
@@ -417,9 +417,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
             if (length(sel) == 0) {
               # Nothing selected:
-              #   NA ON  → show only NA rows
-              #   NA OFF → no-op (widget untouched, don't restrict)
-              if (nas) sprintf("is.na(%s)", v) else next
+              #   NA ON  → no-op (widget untouched, don't restrict)
+              #   NA OFF → exclude NA rows
+              if (any_na && !nas) sprintf("!is.na(%s)", v) else next
             } else if (!is_full) {
               vals_code <- if (length(sel) == 1) {
                 quote_vec(sel)
@@ -441,7 +441,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
             is_full <- length(avail) > 0 && setequal(sel, avail)
 
             if (length(sel) == 0) {
-              if (nas) sprintf("is.na(%s)", v) else next
+              if (any_na && !nas) sprintf("!is.na(%s)", v) else next
             } else if (!is_full) {
               bool_vals <- paste(sel, collapse = ", ")
               expr <- sprintf("%s %%in%% c(%s)", v, bool_vals)
@@ -455,7 +455,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           },
           date = {
             if (all(is.na(col))) {
-              if (nas) sprintf("is.na(%s)", v) else next
+              if (any_na && !nas) sprintf("!is.na(%s)", v) else next
             } else {
               rng <- range(col, na.rm = TRUE)
               if (is.null(val) || length(val) != 2) next
@@ -501,7 +501,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         wtype <- col_widget_type(col)
         if (wtype == "unsupported") next
         val <- input[[w_id(v)]]
-        nas <- isTRUE(input[[na_id(v)]])
+        nas <- if (is.null(input[[na_id(v)]])) TRUE else isTRUE(input[[na_id(v)]])
         if (wtype == "categorical") {
           all_vals <- sort(unique(as.character(col[!is.na(col)])))
           val <- decode_cat_selection(val, all_vals)
@@ -893,7 +893,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     shiny::observeEvent(input$inter_clear_all, {
       # Wipe stored state for all vars
       vars_now <- last_inter_vars()
-      for (nm in vars_now) filter_store[[nm]] <- list(value = NULL, na = FALSE)
+      for (nm in vars_now) filter_store[[nm]] <- list(value = NULL, na = TRUE)
 
       last_inter_vars(character(0))
       shinyWidgets::updatePickerInput(
