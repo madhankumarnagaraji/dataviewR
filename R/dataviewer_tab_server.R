@@ -844,7 +844,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
       if (has_filter_out) {
         df <- tryCatch(
-          dplyr::filter(df, !(eval(parse(text = filter_out_cond)))),
+          dplyr::filter_out(df, eval(parse(text = filter_out_cond))),
           error = function(e) {
             shiny::showNotification(paste0("Exclude filter error: ", e$message),
               type = "error", duration = 5, id = "filter_out_apply_error"
