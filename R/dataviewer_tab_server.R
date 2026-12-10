@@ -145,19 +145,27 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
       widget <- switch(wtype,
         numeric = {
-          rng <- range(col, na.rm = TRUE)
-          lo <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[1])) stored$value[1] else rng[1]
-          hi <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[2])) stored$value[2] else rng[2]
-          step <- if (is.integer(col)) 1 else NA
-          shinyWidgets::numericRangeInput(
-            inputId = session$ns(w_id(v)),
-            label = NULL,
-            value = c(lo, hi),
-            min = rng[1],
-            max = rng[2],
-            step = step,
-            width = "100%"
-          )
+          finite_vals <- col[is.finite(col)]
+          if (length(finite_vals) == 0) {
+            shiny::div(
+              style = "color: #999; font-style: italic; font-size: 12px;",
+              "All values are NA."
+            )
+          } else {
+            rng <- range(finite_vals)
+            lo <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[1])) stored$value[1] else rng[1]
+            hi <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[2])) stored$value[2] else rng[2]
+            step <- if (is.integer(col)) 1 else NA
+            shinyWidgets::numericRangeInput(
+              inputId = session$ns(w_id(v)),
+              label = NULL,
+              value = c(lo, hi),
+              min = rng[1],
+              max = rng[2],
+              step = step,
+              width = "100%"
+            )
+          }
         },
         categorical = {
           choices <- sort(unique(as.character(col[!is.na(col)])))
@@ -196,16 +204,23 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           )
         },
         date = {
-          rng <- range(col, na.rm = TRUE)
-          lo <- if (!is.null(stored$value) && length(stored$value) == 2) as.Date(stored$value[1]) else as.Date(rng[1])
-          hi <- if (!is.null(stored$value) && length(stored$value) == 2) as.Date(stored$value[2]) else as.Date(rng[2])
-          shiny::dateRangeInput(
-            session$ns(w_id(v)),
-            label = NULL,
-            start = lo, end = hi,
-            min = as.Date(rng[1]), max = as.Date(rng[2]),
-            width = "100%"
-          )
+          if (all(is.na(col))) {
+            shiny::div(
+              style = "color: #999; font-style: italic; font-size: 12px;",
+              "All values are NA."
+            )
+          } else {
+            rng <- range(col, na.rm = TRUE)
+            lo <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[1])) as.Date(stored$value[1]) else as.Date(rng[1])
+            hi <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[2])) as.Date(stored$value[2]) else as.Date(rng[2])
+            shiny::dateRangeInput(
+              session$ns(w_id(v)),
+              label = NULL,
+              start = lo, end = hi,
+              min = as.Date(rng[1]), max = as.Date(rng[2]),
+              width = "100%"
+            )
+          }
         }
       )
 
@@ -353,40 +368,45 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
 
         part <- switch(wtype,
           numeric = {
-            rng <- range(col, na.rm = TRUE)
-            if (is.null(val) || length(val) != 2) next
-            lo <- as.numeric(val[1])
-            hi <- as.numeric(val[2])
-            if (is.na(lo)) lo <- rng[1]
-            if (is.na(hi)) hi <- rng[2]
-            lo_eq <- isTRUE(all.equal(lo, as.numeric(rng[1])))
-            hi_eq <- isTRUE(all.equal(hi, as.numeric(rng[2])))
-            if ((!lo_eq && lo < rng[1]) || (!hi_eq && hi > rng[2]) ||
-              (!isTRUE(all.equal(lo, as.numeric(rng[2]))) && lo > rng[2]) ||
-              (!isTRUE(all.equal(hi, as.numeric(rng[1]))) && hi < rng[1])) {
-              stop(
-                sprintf(
-                  "%s: Given value is outside of min & max limits (%s to %s).",
-                  v, rng[1], rng[2]
-                ),
-                call. = FALSE
-              )
-            }
-            if (!isTRUE(all.equal(lo, hi)) && lo > hi) {
-              stop(
-                sprintf("%s: Minimum value cannot be greater than maximum value.", v),
-                call. = FALSE
-              )
-            }
-            is_full <- lo_eq && hi_eq
-            if (!is_full) {
-              expr <- sprintf("%s >= %s & %s <= %s", v, lo, v, hi)
-              if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
-              expr
-            } else if (any_na && !nas) {
-              sprintf("!is.na(%s)", v)
+            finite_vals <- col[is.finite(col)]
+            if (length(finite_vals) == 0) {
+              if (nas) sprintf("is.na(%s)", v) else next
             } else {
-              next
+              rng <- range(finite_vals)
+              if (is.null(val) || length(val) != 2) next
+              lo <- as.numeric(val[1])
+              hi <- as.numeric(val[2])
+              if (is.na(lo)) lo <- rng[1]
+              if (is.na(hi)) hi <- rng[2]
+              lo_eq <- isTRUE(all.equal(lo, as.numeric(rng[1])))
+              hi_eq <- isTRUE(all.equal(hi, as.numeric(rng[2])))
+              if ((!lo_eq && lo < rng[1]) || (!hi_eq && hi > rng[2]) ||
+                (!isTRUE(all.equal(lo, as.numeric(rng[2]))) && lo > rng[2]) ||
+                (!isTRUE(all.equal(hi, as.numeric(rng[1]))) && hi < rng[1])) {
+                stop(
+                  sprintf(
+                    "%s: Given value is outside of min & max limits (%s to %s).",
+                    v, rng[1], rng[2]
+                  ),
+                  call. = FALSE
+                )
+              }
+              if (!isTRUE(all.equal(lo, hi)) && lo > hi) {
+                stop(
+                  sprintf("%s: Minimum value cannot be greater than maximum value.", v),
+                  call. = FALSE
+                )
+              }
+              is_full <- lo_eq && hi_eq
+              if (!is_full) {
+                expr <- sprintf("%s >= %s & %s <= %s", v, lo, v, hi)
+                if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
+                expr
+              } else if (any_na && !nas) {
+                sprintf("!is.na(%s)", v)
+              } else {
+                next
+              }
             }
           },
           categorical = {
@@ -434,19 +454,25 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
             }
           },
           date = {
-            rng <- range(col, na.rm = TRUE)
-            if (is.null(val) || length(val) != 2) next
-            lo <- as.Date(val[1])
-            hi <- as.Date(val[2])
-            is_full <- lo <= as.Date(rng[1]) && hi >= as.Date(rng[2])
-            if (!is_full) {
-              expr <- sprintf('%s >= as.Date("%s") & %s <= as.Date("%s")', v, format(lo), v, format(hi))
-              if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
-              expr
-            } else if (any_na && !nas) {
-              sprintf("!is.na(%s)", v)
+            if (all(is.na(col))) {
+              if (nas) sprintf("is.na(%s)", v) else next
             } else {
-              next
+              rng <- range(col, na.rm = TRUE)
+              if (is.null(val) || length(val) != 2) next
+              lo <- as.Date(val[1])
+              hi <- as.Date(val[2])
+              if (is.na(lo)) lo <- as.Date(rng[1])
+              if (is.na(hi)) hi <- as.Date(rng[2])
+              is_full <- isTRUE(lo <= as.Date(rng[1]) && hi >= as.Date(rng[2]))
+              if (!is_full) {
+                expr <- sprintf('%s >= as.Date("%s") & %s <= as.Date("%s")', v, format(lo), v, format(hi))
+                if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
+                expr
+              } else if (any_na && !nas) {
+                sprintf("!is.na(%s)", v)
+              } else {
+                next
+              }
             }
           }
         )
