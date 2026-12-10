@@ -220,6 +220,21 @@ test_that("Module: R Code Generation", {
     expect_match(code, "filter_out\\(cyl == 4\\)")
     expect_match(code, "select\\(mpg, cyl\\)")
     expect_false(grepl("^\\s*filter\\(mpg", code)) # keep-rows cleared
+
+    # Case 6: All three filters AND select
+    session$setInputs(
+      filter = "mpg > 15",
+      filter_out = "cyl == 8",
+      inter_vars = "gear",
+      ifw_gear = c(4, 5),
+      ifna_gear = TRUE
+    )
+    session$setInputs(submit = 5, inter_submit = 1)
+    code <- generated_code()
+    expect_match(code, "filter\\(mpg > 15\\)")
+    expect_match(code, "filter_out\\(cyl == 8\\)")
+    expect_match(code, "filter\\(gear >= 4 & gear <= 5\\)")
+    expect_match(code, "select\\(mpg, cyl\\)")
   })
 })
 
@@ -355,11 +370,74 @@ test_that("Module: combined_filter_df applies all three filters in sequence", {
     expect_true(all(res$mpg > 15))
     expect_false(any(res$cyl == 8))
 
-    # Exclude-rows only
+    # Keep-rows + exclude-rows + interactive filter combined in sequence
+    session$setInputs(
+      inter_vars = "gear",
+      ifw_gear = c(4, 5),
+      ifna_gear = TRUE
+    )
+    session$setInputs(inter_submit = 1)
+    res <- combined_filter_df()
+    expect_true(all(res$mpg > 15))
+    expect_false(any(res$cyl == 8))
+    expect_true(all(res$gear >= 4 & res$gear <= 5))
+
+    # Clear interactive filter, then test exclude-rows only
+    session$setInputs(inter_clear_all = 1)
     session$setInputs(filter = "", filter_out = "gear == 3")
     session$setInputs(submit = 3)
     res <- combined_filter_df()
     expect_false(any(res$gear == 3))
     expect_equal(nrow(res), nrow(mtcars) - sum(mtcars$gear == 3))
+  })
+})
+
+test_that("Module: Interactive Filtering numeric range, validation, Deselect All, and Clear All", {
+  testServer(dataviewer_tab_server, args = list(
+    get_data = reactive(mtcars),
+    dataset_name = reactive("mtcars")
+  ), {
+    session$setInputs(
+      columns    = names(mtcars),
+      filter     = "",
+      filter_out = "",
+      load       = 1
+    )
+
+    # Select variables in interactive picker
+    session$setInputs(inter_vars = c("mpg", "cyl"))
+    expect_equal(last_inter_vars(), c("mpg", "cyl"))
+
+    # Deselect All sets input$inter_vars to NULL -> last_inter_vars() clears
+    session$setInputs(inter_vars = NULL)
+    expect_equal(last_inter_vars(), character(0))
+
+    # Re-select mpg and apply a valid numeric range filter
+    session$setInputs(
+      inter_vars = "mpg",
+      ifw_mpg = c(15, 25),
+      ifna_mpg = TRUE
+    )
+    session$setInputs(inter_submit = 1)
+
+    expect_equal(applied_inter_condition(), "mpg >= 15 & mpg <= 25")
+    expect_true(all(combined_filter_df()$mpg >= 15 & combined_filter_df()$mpg <= 25))
+    expect_match(generated_code(), "filter\\(mpg >= 15 & mpg <= 25\\)")
+
+    # Out-of-bounds value is rejected and keeps previous valid filter intact
+    session$setInputs(ifw_mpg = c(5, 25))
+    session$setInputs(inter_submit = 2)
+    expect_equal(applied_inter_condition(), "mpg >= 15 & mpg <= 25")
+
+    # Inverted range (min > max) is rejected
+    session$setInputs(ifw_mpg = c(25, 15))
+    session$setInputs(inter_submit = 3)
+    expect_equal(applied_inter_condition(), "mpg >= 15 & mpg <= 25")
+
+    # Clear All resets picker selection and applied condition
+    session$setInputs(inter_clear_all = 1)
+    expect_equal(last_inter_vars(), character(0))
+    expect_equal(applied_inter_condition(), "")
+    expect_equal(nrow(combined_filter_df()), 32)
   })
 })
