@@ -12,3 +12,4 @@
 ^Pharmaverse_blog$
 ^\.lintr$
 ^\.lycheeignore$
+^\.posit/assistant$

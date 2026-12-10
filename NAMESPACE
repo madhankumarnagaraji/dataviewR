@@ -52,6 +52,14 @@ importFrom(shiny,
   updateTabsetPanel,
   updateTextInput
 )
+importFrom(shinyWidgets,
+  numericRangeInput,
+  pickerInput,
+  pickerOptions,
+  updatePickerInput,
+  updateVirtualSelect,
+  virtualSelectInput
+)
 importFrom(shinyjs,
   runjs,
   useShinyjs

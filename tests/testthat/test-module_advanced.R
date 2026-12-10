@@ -134,13 +134,13 @@ test_that("Module: NA display for numeric/integer/logical stays as true NA", {
 
     res <- final_df()
 
-    # Integer column — second value must remain a true NA
+    # Integer column - second value must remain a true NA
     expect_true(is.na(res$int_col[2]))
 
-    # Double column — second value must remain a true NA
+    # Double column - second value must remain a true NA
     expect_true(is.na(res$dbl_col[2]))
 
-    # Logical column — must have been converted to a factor for display
+    # Logical column - must have been converted to a factor for display
     expect_true(is.factor(res$logi_col))
 
     # "TRUE" and "FALSE" (uppercase) must be factor levels.
@@ -208,7 +208,7 @@ test_that("Module: Generates valid code for complex filters", {
     session$setInputs(submit = 1)
 
     # Check data
-    expect_true(all(filter_df()$cyl %in% c(4, 6)))
+    expect_true(all(combined_filter_df()$cyl %in% c(4, 6)))
 
     # Check code
     code <- generated_code()
@@ -233,7 +233,7 @@ test_that("Module: Metadata contains expected col_type for new datatypes", {
   # 2. labelled::generate_dictionary() only includes columns that have
   #    attributes (labels, etc.) or are recognised types. Plain integer/double/
   #    character columns with no variable labels may be absent from the result.
-  #    We therefore use class_df() — the direct dictionary output — as the
+  #    We therefore use class_df() - the direct dictionary output - as the
   #    ground truth for which columns ARE in the metadata, and only assert
   #    that those columns appear in meta_cols().
   #
@@ -326,5 +326,84 @@ test_that("Module: Metadata contains expected col_type for new datatypes", {
         label = paste0(col, " col_type '", ct, "' must be a known type")
       )
     }
+  })
+})
+
+test_that("Module: Interactive Filtering handles special characters, NA defaults, Date, logical, all-NA, and POSIXct", {
+  inter_data <- data.frame(
+    AVALC = c("<2.2204", ">5.0", "NORMAL", NA_character_),
+    flag = c(TRUE, FALSE, TRUE, NA),
+    dt_col = as.Date(c("2024-01-01", "2024-01-10", "2024-01-20", NA)),
+    all_na_num = rep(NA_real_, 4),
+    all_na_date = as.Date(rep(NA_character_, 4)),
+    ts_col = as.POSIXct(
+      c("2024-01-01 08:00:00", "2024-01-02 08:00:00", "2024-01-03 08:00:00", NA),
+      tz = "UTC"
+    ),
+    stringsAsFactors = FALSE
+  )
+
+  testServer(dataviewer_tab_server, args = list(
+    get_data = reactive(inter_data),
+    dataset_name = reactive("inter_data")
+  ), {
+    session$setInputs(
+      columns = names(inter_data),
+      filter = "",
+      filter_out = "",
+      load = 1
+    )
+
+    # 1. Untouched widget with Include NA values = TRUE (default) produces no filter
+    session$setInputs(
+      inter_vars = c("AVALC", "all_na_num", "all_na_date", "ts_col"),
+      ifna_AVALC = TRUE,
+      ifna_all_na_num = TRUE,
+      ifna_all_na_date = TRUE
+    )
+    session$setInputs(inter_submit = 1)
+    expect_equal(applied_inter_condition(), "")
+    expect_equal(nrow(combined_filter_df()), 4)
+
+    # Unsupported POSIXct column displays info notice in custom_filter_ui
+    ui_html <- as.character(output$custom_filter_ui$html)
+    expect_match(ui_html, "No filter widget for: ts_col")
+    expect_match(ui_html, "All values are NA\\.")
+
+    # 2. Unchecking Include NA values on untouched categorical column filters !is.na()
+    session$setInputs(inter_vars = "AVALC", ifna_AVALC = FALSE)
+    session$setInputs(inter_submit = 2)
+    expect_equal(applied_inter_condition(), "!is.na(AVALC)")
+    expect_equal(nrow(combined_filter_df()), 3)
+
+    # 3. Special character "<2.2204" decodes without HTML entity escaping (&lt;)
+    all_avalc <- sort(unique(inter_data$AVALC[!is.na(inter_data$AVALC)]))
+    lt_key <- as.character(match("<2.2204", all_avalc))
+
+    session$setInputs(
+      inter_vars = "AVALC",
+      ifw_AVALC = lt_key,
+      ifna_AVALC = FALSE
+    )
+    session$setInputs(inter_submit = 3)
+    expect_equal(applied_inter_condition(), 'AVALC %in% "<2.2204"')
+    expect_false(grepl("&lt;", generated_code(), fixed = TRUE))
+    expect_equal(nrow(combined_filter_df()), 1)
+    expect_equal(combined_filter_df()$AVALC, "<2.2204")
+
+    # 4. Date and logical interactive widgets
+    session$setInputs(
+      inter_vars = c("flag", "dt_col"),
+      ifw_flag = "TRUE",
+      ifna_flag = FALSE,
+      ifw_dt_col = as.Date(c("2024-01-01", "2024-01-15")),
+      ifna_dt_col = FALSE
+    )
+    session$setInputs(inter_submit = 4)
+    expect_equal(
+      applied_inter_condition(),
+      'flag %in% c(TRUE) & dt_col >= as.Date("2024-01-01") & dt_col <= as.Date("2024-01-15")'
+    )
+    expect_equal(nrow(combined_filter_df()), 1)
   })
 })
