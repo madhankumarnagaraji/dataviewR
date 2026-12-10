@@ -259,7 +259,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # ------------------------------------------------------------------
     shiny::observeEvent(input$inter_vars,
       {
-        new_vars <- input$inter_vars
+        new_vars <- input$inter_vars %||% character(0)
         old_vars <- last_inter_vars()
 
         # Initialise store for newly added vars
@@ -274,7 +274,8 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         }
         last_inter_vars(new_vars)
       },
-      ignoreNULL = TRUE
+      ignoreNULL = FALSE,
+      ignoreInit = TRUE
     )
 
     # ==================================================================
