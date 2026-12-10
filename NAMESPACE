@@ -53,6 +53,7 @@ importFrom(shiny,
   updateTextInput
 )
 importFrom(shinyWidgets,
+  numericRangeInput,
   pickerInput,
   pickerOptions,
   updatePickerInput,
