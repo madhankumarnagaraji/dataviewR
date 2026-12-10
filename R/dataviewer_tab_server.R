@@ -1,4 +1,4 @@
-#' @importFrom shinyWidgets pickerInput pickerOptions updatePickerInput virtualSelectInput updateVirtualSelect
+#' @importFrom shinyWidgets pickerInput pickerOptions updatePickerInput virtualSelectInput updateVirtualSelect numericRangeInput
 NULL
 
 # Define global variables for NSE evaluation in dplyr / tidyselect
@@ -131,19 +131,15 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       widget <- switch(wtype,
         numeric = {
           rng <- range(col, na.rm = TRUE)
-          lo <- if (!is.null(stored$value) && length(stored$value) == 2) stored$value[1] else rng[1]
-          hi <- if (!is.null(stored$value) && length(stored$value) == 2) stored$value[2] else rng[2]
-          step <- if (is.integer(col)) {
-            1
-          } else {
-            span <- diff(rng)
-            if (span == 0) 1 else signif(span / 100, 1)
-          }
-          shiny::sliderInput(
-            session$ns(w_id(v)),
+          lo <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[1])) stored$value[1] else rng[1]
+          hi <- if (!is.null(stored$value) && length(stored$value) == 2 && !is.na(stored$value[2])) stored$value[2] else rng[2]
+          step <- if (is.integer(col)) 1 else NA
+          shinyWidgets::numericRangeInput(
+            inputId = session$ns(w_id(v)),
             label = NULL,
-            min = rng[1], max = rng[2],
             value = c(lo, hi),
+            min = rng[1],
+            max = rng[2],
             step = step,
             width = "100%"
           )
@@ -315,11 +311,32 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           numeric = {
             rng <- range(col, na.rm = TRUE)
             if (is.null(val) || length(val) != 2) next
-            lo_eq <- isTRUE(all.equal(as.numeric(val[1]), as.numeric(rng[1])))
-            hi_eq <- isTRUE(all.equal(as.numeric(val[2]), as.numeric(rng[2])))
+            lo <- as.numeric(val[1])
+            hi <- as.numeric(val[2])
+            if (is.na(lo)) lo <- rng[1]
+            if (is.na(hi)) hi <- rng[2]
+            lo_eq <- isTRUE(all.equal(lo, as.numeric(rng[1])))
+            hi_eq <- isTRUE(all.equal(hi, as.numeric(rng[2])))
+            if ((!lo_eq && lo < rng[1]) || (!hi_eq && hi > rng[2]) ||
+              (!isTRUE(all.equal(lo, as.numeric(rng[2]))) && lo > rng[2]) ||
+              (!isTRUE(all.equal(hi, as.numeric(rng[1]))) && hi < rng[1])) {
+              stop(
+                sprintf(
+                  "%s: Given value is outside of min & max limits (%s to %s).",
+                  v, rng[1], rng[2]
+                ),
+                call. = FALSE
+              )
+            }
+            if (!isTRUE(all.equal(lo, hi)) && lo > hi) {
+              stop(
+                sprintf("%s: Minimum value cannot be greater than maximum value.", v),
+                call. = FALSE
+              )
+            }
             is_full <- lo_eq && hi_eq
             if (!is_full) {
-              expr <- sprintf("%s >= %s & %s <= %s", v, val[1], v, val[2])
+              expr <- sprintf("%s >= %s & %s <= %s", v, lo, v, hi)
               if (any_na && nas) expr <- sprintf("(%s | is.na(%s))", expr, v)
               expr
             } else if (any_na && !nas) {
@@ -741,13 +758,30 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       vars <- last_inter_vars()
       data <- get_data()
 
+      validation_err <- NULL
+      condition <- tryCatch(
+        build_inter_condition(vars, data),
+        error = function(e) {
+          validation_err <<- e$message
+          NULL
+        }
+      )
+
+      if (!is.null(validation_err)) {
+        shiny::showNotification(
+          validation_err,
+          type = "error",
+          duration = 5,
+          id = "inter_filter_error"
+        )
+        return()
+      }
+
+      shiny::removeNotification(id = "inter_filter_error")
+
       # Save widget state so it restores on next open
       save_widget_state(vars, data)
 
-      condition <- tryCatch(
-        build_inter_condition(vars, data),
-        error = function(e) ""
-      )
       applied_inter_condition(condition)
 
       is_active <- nchar(condition) > 0
