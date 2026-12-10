@@ -30,8 +30,7 @@ Imports:
 	callr,
 	rstudioapi,
 	writexl,
-	tidyselect,
-	later
+	tidyselect
 Suggests: 
     knitr,
     rmarkdown,
