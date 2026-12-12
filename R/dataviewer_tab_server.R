@@ -649,6 +649,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         valid_filter_str("")
       }
       if (identical(trimws(input$filter_out %||% ""), "")) {
+        shiny::removeNotification(id = "filter_out_error")
         active_filter_out_condition("")
         valid_filter_out_str("")
       }
@@ -720,6 +721,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
           (identical(trimws(input$filter %||% ""), "") &&
             identical(trimws(input$filter_out %||% ""), ""))) {
           shiny::removeNotification(id = "filter_error")
+          shiny::removeNotification(id = "filter_out_error")
           active_text_condition("")
           active_filter_out_condition("")
           valid_filter_str("")
@@ -806,12 +808,14 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
                   if (grepl("^Type mismatch:", e$message)) stop(e$message, call. = FALSE)
                 }
               )
-              active_text_condition(trimws(input$filter))
+              filter_expr <- trimws(input$filter)
+              dplyr::filter(get_data(), eval(parse(text = filter_expr)))
+              active_text_condition(filter_expr)
               valid_filter_str(input$filter)
             },
             error = function(e) {
               shiny::showNotification(
-                paste0("Invalid filter condition: ", e$message),
+                paste0("Invalid filter condition: ", conditionMessage(e)),
                 type = "error", duration = 5, id = "filter_error"
               )
               active_text_condition("")
@@ -827,6 +831,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         if (has_filter_out) {
           tryCatch(
             {
+              shiny::removeNotification(id = "filter_out_error")
               validate_filter_expression(input$filter_out)
               tryCatch(
                 {
@@ -837,12 +842,14 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
                   if (grepl("^Type mismatch:", e$message)) stop(e$message, call. = FALSE)
                 }
               )
-              active_filter_out_condition(trimws(input$filter_out))
+              filter_out_expr <- trimws(input$filter_out)
+              dplyr::filter_out(get_data(), eval(parse(text = filter_out_expr)))
+              active_filter_out_condition(filter_out_expr)
               valid_filter_out_str(input$filter_out)
             },
             error = function(e) {
               shiny::showNotification(
-                paste0("Invalid exclude condition: ", e$message),
+                paste0("Invalid exclude condition: ", conditionMessage(e)),
                 type = "error", duration = 5, id = "filter_out_error"
               )
               active_filter_out_condition("")
@@ -1030,7 +1037,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         df <- tryCatch(
           dplyr::filter(df, eval(parse(text = text_cond))),
           error = function(e) {
-            shiny::showNotification(paste0("Filter error: ", e$message),
+            shiny::showNotification(paste0("Filter error: ", conditionMessage(e)),
               type = "error", duration = 5, id = "combined_filter_error"
             )
             df
@@ -1042,7 +1049,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         df <- tryCatch(
           dplyr::filter_out(df, eval(parse(text = filter_out_cond))),
           error = function(e) {
-            shiny::showNotification(paste0("Exclude filter error: ", e$message),
+            shiny::showNotification(paste0("Exclude filter error: ", conditionMessage(e)),
               type = "error", duration = 5, id = "filter_out_apply_error"
             )
             df
@@ -1054,7 +1061,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
         df <- tryCatch(
           dplyr::filter(df, eval(parse(text = inter_cond))),
           error = function(e) {
-            shiny::showNotification(paste0("Interactive filter error: ", e$message),
+            shiny::showNotification(paste0("Interactive filter error: ", conditionMessage(e)),
               type = "error", duration = 5, id = "inter_filter_error"
             )
             df
