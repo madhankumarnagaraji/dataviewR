@@ -98,6 +98,29 @@ test_that("Module: Filter Out Logic", {
     session$setInputs(submit = 3)
     # active_filter_out_condition should be cleared; keep-rows filter unchanged
     expect_equal(active_filter_out_condition(), "")
+    expect_equal(valid_filter_out_str(), "")
+    expect_false(grepl("filter_out\\(", generated_code()))
+
+    # Re-apply a valid filter_out, then test unknown column name error
+    session$setInputs(filter_out = "cyl == 4")
+    session$setInputs(submit = 4)
+    expect_equal(active_filter_out_condition(), "cyl == 4")
+
+    session$setInputs(filter_out = "cyll == 4")
+    session$setInputs(submit = 5)
+    expect_equal(active_filter_out_condition(), "")
+    expect_equal(valid_filter_out_str(), "")
+    expect_false(grepl("filter_out\\(", generated_code()))
+
+    # Re-apply a valid filter_out, then test non-logical expression error
+    session$setInputs(filter_out = "cyl == 4")
+    session$setInputs(submit = 6)
+    expect_equal(active_filter_out_condition(), "cyl == 4")
+
+    session$setInputs(filter_out = "mpg + 1")
+    session$setInputs(submit = 7)
+    expect_equal(active_filter_out_condition(), "")
+    expect_equal(valid_filter_out_str(), "")
     expect_false(grepl("filter_out\\(", generated_code()))
   })
 })
@@ -140,6 +163,30 @@ test_that("Module: Invalid Filter Handling", {
     expect_equal(nrow(combined_filter_df()), 32)
 
     # The valid filter string should remain cleared
+    expect_false(grepl("filter\\(", generated_code()))
+
+    # Re-apply a valid filter, then test nonexistent column name
+    session$setInputs(filter = "cyl == 4")
+    session$setInputs(submit = 4)
+    expect_equal(nrow(combined_filter_df()), 11)
+
+    session$setInputs(filter = "cyll == 4")
+    session$setInputs(submit = 5)
+    expect_equal(active_text_condition(), "")
+    expect_equal(valid_filter_str(), "")
+    expect_equal(nrow(combined_filter_df()), 32)
+    expect_false(grepl("filter\\(", generated_code()))
+
+    # Re-apply a valid filter, then test non-logical expression
+    session$setInputs(filter = "cyl == 4")
+    session$setInputs(submit = 6)
+    expect_equal(nrow(combined_filter_df()), 11)
+
+    session$setInputs(filter = "mpg + 1")
+    session$setInputs(submit = 7)
+    expect_equal(active_text_condition(), "")
+    expect_equal(valid_filter_str(), "")
+    expect_equal(nrow(combined_filter_df()), 32)
     expect_false(grepl("filter\\(", generated_code()))
   })
 })

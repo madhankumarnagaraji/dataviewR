@@ -100,8 +100,10 @@ test_that("App Integration: Filter UI class toggle", {
 
   # Construct the module-namespaced IDs
   filter_input_id <- paste0(mtcars_tab_id, "-filter")
+  filter_out_input_id <- paste0(mtcars_tab_id, "-filter_out")
   submit_btn_id <- paste0(mtcars_tab_id, "-submit")
   label_id <- paste0(mtcars_tab_id, "-label_filter")
+  label_out_id <- paste0(mtcars_tab_id, "-label_filter_out")
 
   # 1. Test Valid Filter
   app_driver$set_inputs(!!filter_input_id := "cyl == 4")
@@ -126,6 +128,55 @@ test_that("App Integration: Filter UI class toggle", {
     label_id
   ))
   expect_false(has_active_class_after_error)
+
+  # 3. Test Unknown Column Name in Keep Rows
+  app_driver$set_inputs(!!filter_input_id := "cyl == 4")
+  app_driver$click(submit_btn_id)
+  app_driver$wait_for_idle()
+
+  app_driver$set_inputs(!!filter_input_id := "cyll == 4")
+  app_driver$click(submit_btn_id)
+  app_driver$wait_for_idle()
+
+  has_active_after_unknown_col <- app_driver$get_js(sprintf(
+    "document.getElementById('%s').classList.contains('filter-active')",
+    label_id
+  ))
+  expect_false(has_active_after_unknown_col)
+
+  # 4. Test Valid Exclude Rows, then Unknown Column and Non-Logical Expression
+  app_driver$set_inputs(
+    !!filter_input_id := "",
+    !!filter_out_input_id := "cyl == 4"
+  )
+  app_driver$click(submit_btn_id)
+  app_driver$wait_for_idle()
+
+  has_out_active <- app_driver$get_js(sprintf(
+    "document.getElementById('%s').classList.contains('filter-active')",
+    label_out_id
+  ))
+  expect_true(has_out_active)
+
+  app_driver$set_inputs(!!filter_out_input_id := "cyll == 4")
+  app_driver$click(submit_btn_id)
+  app_driver$wait_for_idle()
+
+  has_out_active_after_unknown_col <- app_driver$get_js(sprintf(
+    "document.getElementById('%s').classList.contains('filter-active')",
+    label_out_id
+  ))
+  expect_false(has_out_active_after_unknown_col)
+
+  app_driver$set_inputs(!!filter_out_input_id := "mpg + 1")
+  app_driver$click(submit_btn_id)
+  app_driver$wait_for_idle()
+
+  has_out_active_after_non_logical <- app_driver$get_js(sprintf(
+    "document.getElementById('%s').classList.contains('filter-active')",
+    label_out_id
+  ))
+  expect_false(has_out_active_after_non_logical)
 
   app_driver$stop()
 })
