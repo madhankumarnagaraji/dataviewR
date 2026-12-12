@@ -19,7 +19,8 @@ test_that("Module: Handles Column Names with Spaces (Quoting)", {
       columns = names(messy_data),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     # Select the column with a space
@@ -54,7 +55,8 @@ test_that("Module: NA display for character variables shows <NA>", {
       columns = names(char_na_data),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     res <- final_df()
@@ -85,7 +87,8 @@ test_that("Module: NA display for factor variables shows <NA>", {
       columns = names(factor_data),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     res <- final_df()
@@ -129,7 +132,8 @@ test_that("Module: NA display for numeric/integer/logical stays as true NA", {
       columns = names(na_data),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     res <- final_df()
@@ -173,7 +177,8 @@ test_that("Module: Logical values display as uppercase TRUE/FALSE", {
       columns = names(logical_data),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     res <- final_df()
@@ -200,7 +205,8 @@ test_that("Module: Generates valid code for complex filters", {
       columns = names(mtcars),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     # Test '%in%' operator
@@ -250,7 +256,8 @@ test_that("Module: Metadata contains expected col_type for new datatypes", {
       columns = names(iris),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     meta <- meta_cols()
@@ -294,7 +301,8 @@ test_that("Module: Metadata contains expected col_type for new datatypes", {
       columns = names(typed_data),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     cd <- class_df()
@@ -351,7 +359,8 @@ test_that("Module: Interactive Filtering handles special characters, NA defaults
       columns = names(inter_data),
       filter = "",
       filter_out = "",
-      load = 1
+      submit = 0,
+      clear = 0
     )
 
     # 1. Untouched widget with Include NA values = TRUE (default) produces no filter
@@ -365,10 +374,12 @@ test_that("Module: Interactive Filtering handles special characters, NA defaults
     expect_equal(applied_inter_condition(), "")
     expect_equal(nrow(combined_filter_df()), 4)
 
-    # Unsupported POSIXct column displays info notice in custom_filter_ui
+    # Unsupported POSIXct column displays info notice, type icons, and semi-bold NA message
     ui_html <- as.character(output$custom_filter_ui$html)
     expect_match(ui_html, "No filter widget for: ts_col")
     expect_match(ui_html, "All values are NA\\.")
+    expect_match(ui_html, "font-weight: 600")
+    expect_match(ui_html, "font-size:18px")
 
     # 2. Unchecking Include NA values on untouched categorical column filters !is.na()
     session$setInputs(inter_vars = "AVALC", ifna_AVALC = FALSE)
