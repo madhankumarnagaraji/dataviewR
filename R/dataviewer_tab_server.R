@@ -27,6 +27,9 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # FIX: Add initialization flag
     initialized <- shiny::reactiveVal(FALSE)
 
+    # Trigger used by Reset All to force a clean DT re-render
+    reset_trigger <- shiny::reactiveVal(0L)
+
     # ------------------------------------------------------------------
     # Store validated filter expressions for code generation
     # ------------------------------------------------------------------
@@ -651,9 +654,67 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
       }
     })
 
-    # Submit / Load / Clear
+    # Reset All: clear text filters, interactive filters, column selection, and DT table state
+    shiny::observeEvent(input$reset_all, {
+      # Clear text filters
+      shiny::updateTextAreaInput(session, "filter", value = "")
+      shiny::updateTextAreaInput(session, "filter_out", value = "")
+      active_text_condition("")
+      active_filter_out_condition("")
+      valid_filter_str("")
+      valid_filter_out_str("")
+      last_action("clear")
+
+      shiny::removeNotification(id = "filter_error")
+      shiny::removeNotification(id = "filter_out_error")
+      shiny::removeNotification(id = "combined_filter_error")
+      shiny::removeNotification(id = "filter_out_apply_error")
+      shiny::removeNotification(id = "inter_filter_error")
+
+      # Clear interactive filtering state and button highlight
+      stored_vars <- names(shiny::reactiveValuesToList(filter_store))
+      for (nm in stored_vars) {
+        filter_store[[nm]] <- list(value = NULL, na = TRUE)
+      }
+      last_inter_vars(character(0))
+      applied_inter_condition("")
+
+      shinyjs::runjs(sprintf(
+        "var btn = document.getElementById('%s');
+         if (btn) {
+           btn.innerHTML     = '<i class=\"fa fa-filter\"></i> Interactive Filtering';
+           btn.style.backgroundColor = '';
+           btn.style.color           = '';
+           btn.style.borderColor     = '';
+         }",
+        session$ns("open_inter_modal")
+      ))
+
+      # Re-select all columns
+      d <- get_data()
+      if (!is.null(d)) {
+        columns <- names(d)
+        shiny::updateCheckboxInput(session, "cols_all", value = TRUE)
+        shiny::updateCheckboxGroupInput(
+          session, "columns",
+          label = NULL,
+          choices = columns,
+          selected = columns
+        )
+      }
+
+      # Force clean DT re-render to clear inline quick-filters, search, and sorting
+      reset_trigger(reset_trigger() + 1L)
+
+      shiny::showNotification(
+        paste0(intToUtf8(c(0x2139, 0xFE0F)), " All filters and selections reset"),
+        type = "message", duration = 2
+      )
+    })
+
+    # Submit / Clear
     shiny::observeEvent(
-      c(input$submit, input$load, input$clear),
+      c(input$submit, input$clear),
       {
         if (identical(last_action(), "clear") ||
           (identical(trimws(input$filter %||% ""), "") &&
@@ -1234,6 +1295,7 @@ dataviewer_tab_server <- function(id, get_data, dataset_name) {
     # DT TABLE
     # ==================================================================
     output$tbl <- DT::renderDT({
+      reset_trigger()
       df <- final_df()
       if (is.null(df)) {
         return(DT::datatable(
