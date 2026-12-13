@@ -31,12 +31,13 @@ test_that("Module: Filtering Logic", {
     get_data = reactive(mtcars),
     dataset_name = reactive("mtcars")
   ), {
-    # Initialize inputs AND trigger the observeEvent with 'load'
+    # Initialize inputs (submit = 0, clear = 0 mirrors initial actionButton state)
     session$setInputs(
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Set a keep-rows filter and trigger submit
@@ -62,12 +63,13 @@ test_that("Module: Filter Out Logic", {
     get_data = reactive(mtcars),
     dataset_name = reactive("mtcars")
   ), {
-    # Initialize inputs AND trigger load
+    # Initialize inputs
     session$setInputs(
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Exclude rows using filter_out only
@@ -96,6 +98,29 @@ test_that("Module: Filter Out Logic", {
     session$setInputs(submit = 3)
     # active_filter_out_condition should be cleared; keep-rows filter unchanged
     expect_equal(active_filter_out_condition(), "")
+    expect_equal(valid_filter_out_str(), "")
+    expect_false(grepl("filter_out\\(", generated_code()))
+
+    # Re-apply a valid filter_out, then test unknown column name error
+    session$setInputs(filter_out = "cyl == 4")
+    session$setInputs(submit = 4)
+    expect_equal(active_filter_out_condition(), "cyl == 4")
+
+    session$setInputs(filter_out = "cyll == 4")
+    session$setInputs(submit = 5)
+    expect_equal(active_filter_out_condition(), "")
+    expect_equal(valid_filter_out_str(), "")
+    expect_false(grepl("filter_out\\(", generated_code()))
+
+    # Re-apply a valid filter_out, then test non-logical expression error
+    session$setInputs(filter_out = "cyl == 4")
+    session$setInputs(submit = 6)
+    expect_equal(active_filter_out_condition(), "cyl == 4")
+
+    session$setInputs(filter_out = "mpg + 1")
+    session$setInputs(submit = 7)
+    expect_equal(active_filter_out_condition(), "")
+    expect_equal(valid_filter_out_str(), "")
     expect_false(grepl("filter_out\\(", generated_code()))
   })
 })
@@ -110,7 +135,8 @@ test_that("Module: Invalid Filter Handling", {
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Submit a VALID filter first to verify the reset logic works
@@ -138,6 +164,30 @@ test_that("Module: Invalid Filter Handling", {
 
     # The valid filter string should remain cleared
     expect_false(grepl("filter\\(", generated_code()))
+
+    # Re-apply a valid filter, then test nonexistent column name
+    session$setInputs(filter = "cyl == 4")
+    session$setInputs(submit = 4)
+    expect_equal(nrow(combined_filter_df()), 11)
+
+    session$setInputs(filter = "cyll == 4")
+    session$setInputs(submit = 5)
+    expect_equal(active_text_condition(), "")
+    expect_equal(valid_filter_str(), "")
+    expect_equal(nrow(combined_filter_df()), 32)
+    expect_false(grepl("filter\\(", generated_code()))
+
+    # Re-apply a valid filter, then test non-logical expression
+    session$setInputs(filter = "cyl == 4")
+    session$setInputs(submit = 6)
+    expect_equal(nrow(combined_filter_df()), 11)
+
+    session$setInputs(filter = "mpg + 1")
+    session$setInputs(submit = 7)
+    expect_equal(active_text_condition(), "")
+    expect_equal(valid_filter_str(), "")
+    expect_equal(nrow(combined_filter_df()), 32)
+    expect_false(grepl("filter\\(", generated_code()))
   })
 })
 
@@ -146,12 +196,13 @@ test_that("Module: Column Selection", {
     get_data = reactive(mtcars),
     dataset_name = reactive("mtcars")
   ), {
-    # Initialize inputs AND trigger load
+    # Initialize inputs
     session$setInputs(
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     expect_equal(ncol(final_df()), 11)
@@ -179,7 +230,8 @@ test_that("Module: R Code Generation", {
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Case 1: No changes - neither filter() nor select() should appear in code
@@ -248,7 +300,8 @@ test_that("Module: Row and Column Count Outputs", {
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Total rows - always the full dataset row count
@@ -285,7 +338,8 @@ test_that("Module: Metadata Extraction", {
       columns    = names(iris),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Check if meta_cols reactive works
@@ -316,7 +370,8 @@ test_that("Module: active_text_condition and active_filter_out_condition reactiv
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Both start empty
@@ -352,7 +407,8 @@ test_that("Module: combined_filter_df applies all three filters in sequence", {
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # No filters - full data
@@ -401,7 +457,8 @@ test_that("Module: Interactive Filtering numeric range, validation, Deselect All
       columns    = names(mtcars),
       filter     = "",
       filter_out = "",
-      load       = 1
+      submit     = 0,
+      clear      = 0
     )
 
     # Select variables in interactive picker
@@ -439,5 +496,55 @@ test_that("Module: Interactive Filtering numeric range, validation, Deselect All
     expect_equal(last_inter_vars(), character(0))
     expect_equal(applied_inter_condition(), "")
     expect_equal(nrow(combined_filter_df()), 32)
+  })
+})
+
+test_that("Module: Reset All clears text filters, interactive filters, and triggers DT reset", {
+  testServer(dataviewer_tab_server, args = list(
+    get_data = reactive(mtcars),
+    dataset_name = reactive("mtcars")
+  ), {
+    session$setInputs(
+      columns    = names(mtcars),
+      filter     = "",
+      filter_out = "",
+      submit     = 0,
+      clear      = 0
+    )
+
+    # Apply keep-rows, exclude-rows, interactive filters, and column subset
+    session$setInputs(
+      filter     = "mpg > 15",
+      filter_out = "cyl == 8",
+      inter_vars = "gear",
+      ifw_gear   = c(4, 5),
+      ifna_gear  = TRUE,
+      columns    = c("mpg", "cyl")
+    )
+    session$setInputs(submit = 1, inter_submit = 1)
+
+    expect_equal(active_text_condition(), "mpg > 15")
+    expect_equal(active_filter_out_condition(), "cyl == 8")
+    expect_equal(applied_inter_condition(), "gear >= 4 & gear <= 5")
+    expect_equal(reset_trigger(), 0L)
+
+    # Trigger Reset All
+    session$setInputs(reset_all = 1)
+
+    expect_equal(active_text_condition(), "")
+    expect_equal(active_filter_out_condition(), "")
+    expect_equal(valid_filter_str(), "")
+    expect_equal(valid_filter_out_str(), "")
+    expect_equal(applied_inter_condition(), "")
+    expect_equal(last_inter_vars(), character(0))
+    expect_equal(filter_store[["gear"]], list(value = NULL, na = TRUE))
+    expect_equal(reset_trigger(), 1L)
+    expect_equal(nrow(combined_filter_df()), 32)
+
+    # Simulate browser restoring cleared inputs and full column selection
+    session$setInputs(filter = "", filter_out = "", columns = names(mtcars))
+    code <- generated_code()
+    expect_false(grepl("filter", code))
+    expect_false(grepl("select", code))
   })
 })

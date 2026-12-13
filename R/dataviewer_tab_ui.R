@@ -8,8 +8,8 @@ dataviewer_tab_ui <- function(id) {
     shiny::br(),
 
     # Top action buttons
-    shiny::actionButton(ns("load"), "Refresh the Data"),
-    shiny::actionButton(ns("generate_code"), "Generate R Code"),
+    shiny::actionButton(ns("reset_all"), "Reset All", icon = shiny::icon("undo")),
+    shiny::actionButton(ns("generate_code"), "Generate R Code", icon = shiny::icon("code")),
 
     # Inter filter button
     shiny::actionButton(
