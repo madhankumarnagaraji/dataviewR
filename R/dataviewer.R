@@ -174,9 +174,14 @@ dataviewer <- function(..., background = NULL, port = NULL) {
 
         app <- shiny::shinyApp(
           ui = shiny::fluidPage(
+            theme = bslib::bs_theme(version = 5),
             class = "full-width",
             shinyjs::useShinyjs(),
             dataviewer_ui_head(),
+            shiny::div(
+              style = "position: absolute; top: 8px; right: 16px; z-index: 1050;",
+              bslib::input_dark_mode(id = "dark_mode", mode = "light")
+            ),
             shiny::tabsetPanel(
               id = "opt",
               # Conditionally show Import Dataset panel
@@ -495,9 +500,14 @@ dataviewer <- function(..., background = NULL, port = NULL) {
   shiny::shinyApp(
     # --- REFACTORED UI ---
     ui = shiny::fluidPage(
+      theme = bslib::bs_theme(version = 5),
       class = "full-width",
       shinyjs::useShinyjs(),
-      dataviewer_ui_head(), # Call UI head helper
+      dataviewer_ui_head(),
+      shiny::div(
+        style = "position: absolute; top: 8px; right: 16px; z-index: 1050;",
+        bslib::input_dark_mode(id = "dark_mode", mode = "light")
+      ),
       shiny::tabsetPanel(
         id = "opt",
         # Conditionally show Import Dataset panel
