@@ -47,6 +47,17 @@ reproducible workflows.
 - **Export Capabilities**: Save your filtered and selected data for
   further analysis
 
+## 🌟 Ecosystem & Community
+
+- **pharmaverse Ecosystem**: `dataviewR` is part of the growing
+  [pharmaverse](https://pharmaverse.org) open-source clinical reporting
+  ecosystem — read the introductory post, [Meet dataviewR: The View()
+  You Always
+  Wanted](https://pharmaverse.github.io/blog/posts/2026-03-29-meet-dataviewr-the/meet-dataviewr-the-view-you-always-wanted.html).
+- **Featured at R/Pharma 2026**: Presented at the 2026 R/Pharma
+  Conference (APAC Connect) — watch [Explore better with dataviewR: The
+  Next Step Beyond View()](https://www.youtube.com/watch?v=TBTwtuaTqLg).
+
 ------------------------------------------------------------------------
 
 Below is a complete tutorial about the package and its key features as
