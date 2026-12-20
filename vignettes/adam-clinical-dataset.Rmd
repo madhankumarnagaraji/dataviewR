@@ -39,12 +39,15 @@ Users can simultaneously explore a specific subject across both ADLB and ADSL. F
 </p>
 
 ## 3. Investigating missing values
-In R, missing values will be represented as NA for all datatypes (character, numeric, Date, POSIXct). Suppose user wants to explore whether the variable (column) has missing values, for character variables, the user can easily filter missing values from the quick filter box (placed below the variable name) which will be visible as **\<NA>**. For numerical variables, the user can filter using `is.na()` function in the Filter box.
+In R, missing values are represented as `NA` across all datatypes (character, numeric, Date, logical, POSIXct). `dataviewR` makes missingness visible and easy to filter:
+
+- **Expression filtering:** Use `is.na()` in **Keep Rows** (e.g., `is.na(AVAL)`) to retain rows with missing values, or in **Exclude Rows** to exclude them.
+- **Interactive Filtering:** The **Include NA values** checkbox is checked by default, allowing untouched variables to retain rows containing `NA` values. Uncheck it to exclude missing values. Columns containing only `NA` values are labeled as ***"All values are NA."***
 
 <p align="center" style="font-style: italic;">
   In the below picture we can see how missing values are displayed for the character variables in the quick filter box
 </p>
-<p align="center"> <img src="figures/na_value.png" width="85%" alt="dataviewR import panel"> </p>
+<p align="center"> <img src="figures/na_value.png" width="85%" alt="dataviewR missing value"> </p>
 
 ## 4. Exploring metadata - vital step in clinical data
 
