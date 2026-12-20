@@ -30,8 +30,10 @@ reproducible workflows.
   or `data.table` in an elegant Shiny interface
 - **Multi-Dataset Support** — View multiple datasets at once, e.g.,
   `dataviewer(iris, mtcars)`  
-- **Advanced Filtering**: Apply complex `dplyr` compatible filter
-  expressions
+- **Advanced Filtering**: Apply `dplyr` compatible **Keep Rows**
+  (`filter()`) and **Exclude Rows** (`filter_out()`) expressions
+- **Interactive Filtering**: Enables column filtering through intuitive
+  point-and-click controls, with built-in `NA` handling
 - **Dynamic Column Selection**: Easily select and deselect columns with
   checkbox interface
 - **Automatic Code Generation**: Generate reproducible `dplyr` code for
@@ -113,8 +115,9 @@ here](https://github.com/madhankumarnagaraji/dataviewR/issues).
 
 We sincerely thank the authors and maintainers of the `DT`, `shiny`,
 `dplyr`, `datamods`, `testthat`, `forcats`, `purrr`, `stringr`, `callr`,
-`rstudioapi` packages and DataTables JavaScript library, their work made
-this package possible.
+`rstudioapi`, `shinyjs`, `shinyWidgets`, `labelled`, `htmlwidgets`,
+`tibble`, `writexl`, `tidyselect` packages and DataTables JavaScript
+library, their work made this package possible.
 
 ## License
 

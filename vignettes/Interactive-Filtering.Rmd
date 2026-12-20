@@ -23,50 +23,39 @@ library(dataviewR)
 dataviewer(mtcars)
 ```
 
-Inside the modal:
-
-1. Use the **Select variables to filter:** picker (with live search, **Select All**, and **Deselect All**) to choose one or more columns.
-2. A type-specific filter card is built for each selected variable, prefixed by the data-type icon.
+1. Use the **Select variables to filter** picker (with live search, **Select All**, and **Deselect All**) to choose one or more columns.
+2. A type-specific filter widget is built for each selected variable, prefixed by the data-type icon.
 3. Adjust your selections and click **Submit** to apply the filter.
 
 When at least one interactive condition is active, the **Interactive Filtering** toolbar button highlights in **blue** with a checkmark (`✓`).
 
 ## 2. Supported Variable Types & Filter Widgets
 
-| Variable Class | Filter Widget | Notes |
-| :--- | :--- | :--- |
-| Numeric / Integer (`int`, `dbl`) | Numeric range input (min / max) | Validates bounds against data min/max and rejects inverted ranges (`min > max`). |
-| Character / Factor / Ordered (`chr`, `fct`) | Searchable multi-select dropdown | Safely handles special characters such as `<`, `>`, `&`, and quotes (e.g., `"<2.2204"`). |
-| Logical (`lgl`) | Inline checkboxes (`TRUE` / `FALSE`) | Displays only the logical values present in the column. |
-| Date (`date`) | Date range picker | Bounded by the minimum and maximum non-missing dates in the column. |
-| Datetime (`POSIXct` / `POSIXt`) | Informational notice | Displays a notice advising users to filter datetime columns via the **Keep Rows** / **Exclude Rows** text boxes. |
+| Variable Type | Filter Widget |
+| :--- | :--- |
+| Numeric / Integer | Numeric range input |
+| Character / Factor | Searchable multi-select dropdown |
+| Logical | Inline checkboxes (`TRUE` / `FALSE`) |
+| Date | Date range picker |
+| Datetime (`POSIXct` / `POSIXt`) | Not Available. Displays a notice advising users to filter datetime columns via the **Filter** text boxes. |
+| Time / Duration | Searchable multi-select dropdown |
 
-### Handling All-`NA` Columns
+### Filtering columns containing only `NA` values
 
-If a selected numeric or Date column contains only missing values (common in clinical ADaM/SDTM datasets such as `adae`), the card safely displays ***"All values are NA."*** instead of rendering an empty range widget.
+If a selected column contains only missing values (common in clinical ADaM/SDTM datasets), then the widget displays **"All values are NA"**.
 
-## 3. Handling Missing Values ("Include NA values")
+## 3. Handling Missing Values
 
-Whenever a selected variable contains at least one `NA`, an **Include NA values** checkbox appears beneath its filter widget.
+Whenever a selected column contains at least one `NA` value, an **Include NA values** checkbox appears beneath its filter widget and is checked by default.
 
-**Include NA values is checked by default (`TRUE`)** so that simply selecting a variable without modifying its widget never drops rows unexpectedly.
+## 4. Applying & clearing filters
 
-| Widget State | Include NA values = Checked (`TRUE`) | Include NA values = Unchecked (`FALSE`) |
-| :--- | :--- | :--- |
-| Untouched (full range or no values selected) | No filter applied | `!is.na(var)` (excludes missing rows) |
-| Narrowed numeric/Date range | `(var >= lo & var <= hi \| is.na(var))` | `var >= lo & var <= hi` |
-| Subset of categorical/logical values | `(var %in% c(...) \| is.na(var))` | `var %in% c(...)` |
-| All categorical/logical values selected | No filter applied | `!is.na(var)` |
+- **Submit** → Applies the filters for the selected columns.
+- **Clear All** → Clears all interactive column selections, resets stored widget states, and removes the active interactive filter.
 
-## 4. State Persistence, Clear All, and Reset All
+## 5. How interactive filtering affects the generated R code
 
-- **Persistent modal state:** Closing and reopening the **Interactive Filtering** modal restores your previously selected variables, widget values, and **Include NA values** toggles.
-- **Clear All (inside modal):** Clears all interactive variable selections, resets stored widget states, and removes the active interactive filter.
-- **Reset All (top toolbar):** Resets everything on the current tab in one click — **Keep Rows**, **Exclude Rows**, **Interactive Filtering**, column checkboxes (**Select/Deselect All**), and DataTables inline quick-filters/sorting.
-
-## 5. Combining Interactive Filtering with Text Filters & Generated R Code
-
-Interactive filters can be stacked alongside **Keep Rows** and **Exclude Rows**. All three layers are applied in sequence to the original dataset and reflected automatically in **Generate R Code**:
+Interactive filters are stacked alongside **Keep Rows** and **Exclude Rows**. All three layers are applied and reflected automatically in **Generate R Code**:
 
 ```r
 # Generated R Code
@@ -78,22 +67,13 @@ mtcars |>
   select(mpg, cyl, gear)
 ```
 
-Values containing special characters (such as `"<2.2204"` in clinical lab datasets) are preserved verbatim in both the filter execution and the generated R code:
-
-```r
-# Generated R Code
-library(dplyr)
-adlb |>
-  filter(AVALC %in% "<2.2204")
-```
-
 ## Summary
 
 In this article, you learned: <br>
-- How to filter numeric, categorical, logical, and Date columns through the **Interactive Filtering** modal <br>
+- How to filter numeric, categorical, logical, and Date columns through **Interactive Filtering** <br>
 - How **Include NA values** defaults to checked so untouched columns retain missing values <br>
-- How all-`NA` columns, special characters, and unsupported `POSIXct` columns are handled safely <br>
-- How interactive filters combine with **Keep Rows**, **Exclude Rows**, and **Generate R Code** <br>
+- How all-`NA` columns, and unsupported datetime (`POSIXct`) columns are handled <br>
+- How interactive filters work with **Keep Rows** and **Exclude Rows**, and contribute to **Generate R Code** <br>
 
 ## Next Article
 
