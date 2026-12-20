@@ -37,8 +37,8 @@ When at least one interactive condition is active, the **Interactive Filtering**
 | Character / Factor | Searchable multi-select dropdown |
 | Logical | Inline checkboxes (`TRUE` / `FALSE`) |
 | Date | Date range picker |
+| Time | Searchable multi-select dropdown |
 | Datetime (`POSIXct` / `POSIXt`) | Not Available. Displays a notice advising users to filter datetime columns via the **Filter** text boxes. |
-| Time / Duration | Searchable multi-select dropdown |
 
 ### Filtering columns containing only `NA` values
 
