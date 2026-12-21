@@ -1,3 +1,40 @@
+# dataviewR 1.2.0
+
+## 🔧 Updates
+
+- Added **Keep Rows** (`dplyr::filter()`) and **Exclude Rows** (`dplyr::filter_out()`) filter text boxes with attached inline labels that highlight in blue when a validated filter is active, along with **Apply Filters** and **Clear Filters** buttons (deleting all text in either box also clears that filter immediately).
+
+- Added an **Interactive Filtering** modal (`shinyWidgets`) for point-and-click filtering across numeric (`numericRangeInput`), categorical (`virtualSelectInput`), logical (`checkboxGroupInput`), and Date (`dateRangeInput`) columns:
+    - Displays variable data-type icons consistent with the **Attribute Info** table.
+    - Includes an **Include NA values** checkbox (checked by default) for columns with missing values.
+    - Persists selected variables, widget values, and `NA` toggles when reopening the modal, with a **Clear All** button inside the modal.
+    - Safely handles all-`NA` numeric/Date columns and displays an informational notice for unsupported `POSIXct`/`POSIXt` columns.
+    - Combines with **Keep Rows** and **Exclude Rows** in sequence and reflects all active filters in **Generate R Code**.
+
+- Replaced the **"Refresh the Data"** button with a **"Reset All"** button to clear text filters, interactive filters, column selections, and DataTables inline quick-filters, global search, and sorting in a single click.
+
+- Added a code icon to the **Generate R Code** button.
+
+- Added `shinyWidgets` to `Imports` and updated the minimum `dplyr` version requirement to `1.2.0` for `dplyr::filter_out()`.
+
+## 🐛 Bug Fixes
+
+- Added strict pre-evaluation type-mismatch validation and `dplyr` runtime validation for **Keep Rows** and **Exclude Rows** expressions, preventing silent zero-row coercion and ensuring invalid syntax, type mismatches, unknown column names, or non-logical expressions display clear error notifications, clear active filter state, and remove the blue label highlight.
+
+- Fixed special-character handling in Interactive Filtering categorical selections (such as `<`, `>`, `&`, and quotes, e.g., `"<2.2204"`) so values are preserved verbatim without HTML entity escaping in both filtering and generated R code.
+
+- Added numeric range validation in Interactive Filtering to reject out-of-bounds and inverted (`min > max`) ranges while keeping the previously applied valid filter intact.
+
+## 📝 Documentation
+
+- Added a new **Interactive Filtering** vignette (`vignettes/Interactive-Filtering.Rmd`) and added it to `_pkgdown.yml`.
+
+- Added a note in `README` highlighting `dataviewR`'s inclusion in the `pharmaverse` ecosystem and its feature at **R/Pharma 2026**, and updated Key Features, Learn More and Acknowledgements sections.
+
+- Updated all existing vignettes (`Introduction-to-dataviewR`, `Filtering-Expressions`, `Multiple-Datasets`, `adam-clinical-dataset`, and `Exporting-and-Reproducibility`) to align with **Keep Rows** / **Exclude Rows**, **Interactive Filtering**, **Reset All**, and full filtered CSV/Excel exports.
+
+- Expanded `testthat` and `shinytest2` test coverage for `filter_out()`, Interactive Filtering, strict type/runtime filter validation, and **Reset All**.
+
 # dataviewR 1.1.0
 
 ## 🔧 Updates

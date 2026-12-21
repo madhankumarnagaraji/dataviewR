@@ -22,7 +22,9 @@ stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://
 transforms the way you explore R data frames and tibbles. With its
 intuitive interface and advanced features, it provides comprehensive
 data exploration capabilities with automatic code generation for
-reproducible workflows.
+reproducible workflows. `dataviewR` is part of the growing
+[pharmaverse](https://pharmaverse.org) ecosystem and was featured at
+**R/Pharma 2026** event.
 
 ## ✨ Key Features
 
@@ -30,8 +32,10 @@ reproducible workflows.
   or `data.table` in an elegant Shiny interface
 - **Multi-Dataset Support** — View multiple datasets at once, e.g.,
   `dataviewer(iris, mtcars)`  
-- **Advanced Filtering**: Apply complex `dplyr` compatible filter
-  expressions
+- **Advanced Filtering**: Apply `dplyr` compatible **Keep Rows**
+  (`filter()`) and **Exclude Rows** (`filter_out()`) expressions
+- **Interactive Filtering**: Enables column filtering through intuitive
+  point-and-click controls, with built-in `NA` handling
 - **Dynamic Column Selection**: Easily select and deselect columns with
   checkbox interface
 - **Automatic Code Generation**: Generate reproducible `dplyr` code for
@@ -99,7 +103,12 @@ dataviewer()
   Articles](https://madhankumarnagaraji.github.io/dataviewR/articles/index.html)
   — Feature demos and Tutorials  
 - [Reference
-  Documentation](https://madhankumarnagaraji.github.io/dataviewR/reference/index.html)
+  Documentation](https://madhankumarnagaraji.github.io/dataviewR/reference/index.html)  
+- [R/Pharma 2026 Talk](https://www.youtube.com/watch?v=TBTwtuaTqLg) —
+  *Explore better with dataviewR: The Next Step Beyond View()*  
+- [pharmaverse Blog
+  Post](https://pharmaverse.github.io/blog/posts/2026-03-29-meet-dataviewr-the/meet-dataviewr-the-view-you-always-wanted.html)
+  — *Meet dataviewR: The View() You Always Wanted*
 
 ## Contributing & Support
 
@@ -113,8 +122,9 @@ here](https://github.com/madhankumarnagaraji/dataviewR/issues).
 
 We sincerely thank the authors and maintainers of the `DT`, `shiny`,
 `dplyr`, `datamods`, `testthat`, `forcats`, `purrr`, `stringr`, `callr`,
-`rstudioapi` packages and DataTables JavaScript library, their work made
-this package possible.
+`rstudioapi`, `shinyjs`, `shinyWidgets`, `labelled`, `htmlwidgets`,
+`tibble`, `writexl`, `tidyselect` packages and DataTables JavaScript
+library, their work made this package possible.
 
 ## License
 

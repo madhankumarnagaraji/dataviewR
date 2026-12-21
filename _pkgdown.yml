@@ -14,7 +14,7 @@ development:
 navbar:
   structure:
     left: [home, getstarted, reference, articles, news]
-    right: [search,  newissue, github]
+    right: [search, newissue, github]
   components:
     getstarted:
       text: Get Started
@@ -37,6 +37,7 @@ articles:
     navbar: Exploring Data
     contents:
       - Filtering-Expressions
+      - Interactive-Filtering
       - Multiple-Datasets
       - adam-clinical-dataset
       - Exporting-and-Reproducibility
