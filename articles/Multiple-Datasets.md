@@ -23,6 +23,7 @@ You can pass any number of datasets to
 [`dataviewer()`](https://madhankumarnagaraji.github.io/dataviewR/reference/dataviewer.md):
 
 ``` r
+
 library(dataviewR)
 
 dataviewer(iris, mtcars)
@@ -34,6 +35,7 @@ RStudio Viewer pane or the default web browser.
 You can pass more than two datasets as well:
 
 ``` r
+
 dataviewer(iris, mtcars, ToothGrowth, airquality)
 ```
 
@@ -72,7 +74,8 @@ Example:
 
 Tab: iris
 
-``` ini
+``` r
+
 Species == "setosa"
 ```
 
@@ -80,22 +83,24 @@ Species == "setosa"
 
 Tab: mtcars
 
-``` nginx
+``` r
+
 mpg > 20 & cyl == 4
 ```
 
-![dataviewR viewing the iris dataset](figures/mtcars_cyl.png)
+![dataviewR viewing the mtcars dataset](figures/mtcars_cyl.png)
 
 Each dataset’s output, table, and code are kept separate.
 
 ### 4. Independent code generation
 
-Click Generate R Code within any dataset tab to get a reproducible
+Click **Generate R Code** within any dataset tab to get a reproducible
 pipeline for that dataset.
 
 Example structure:
 
 ``` r
+
 # Generated R Code
 library(dplyr)
 
@@ -116,6 +121,7 @@ The dm_raw, dm, and adsl datasets are loaded from the `pharmaverseraw`,
 `pharmaversesdtm`, and `pharmaverseadam` packages, respectively.
 
 ``` r
+
 library(pharmaverseraw)
 library(pharmaversesdtm)
 library(pharmaverseadam)
@@ -133,6 +139,7 @@ Then:
 ##### ✓ SDTM Dataset Review
 
 ``` r
+
 library(pharmaversesdtm)
 
 dataviewer(dm, suppdm, ae, suppae)
@@ -141,6 +148,7 @@ dataviewer(dm, suppdm, ae, suppae)
 ##### ✓ ADaM Dataset Review
 
 ``` r
+
 library(pharmaverseadam)
 
 dataviewer(adsl, adae, adlb)
@@ -151,6 +159,7 @@ Navigate through tabs to review structure and metadata.
 ##### ✓ Comparing train/test sets
 
 ``` r
+
 dataviewer(train_set, test_set)
 ```
 
@@ -159,6 +168,7 @@ Inspect variable distributions and missingness.
 ##### ✓ Reviewing multiple simulation outputs
 
 ``` r
+
 dataviewer(sim1, sim2, sim3)
 ```
 
@@ -170,7 +180,8 @@ In this article, you learned how to:
 
 - Launch dataviewR with multiple datasets
 - Navigate dataset tabs
-- Filter and select columns independently
+- Filter (via text expressions or Interactive Filtering) and select
+  columns independently
 - Generate code for each dataset
 - Parallel viewing of datasets in each tab
 

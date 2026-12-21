@@ -2,8 +2,7 @@
 
 Launches a Shiny application to explore and filter a `data.frame` or
 `tibble` or `data.table`. If no data is provided, it opens an import
-panel to load a dataset from either the global environment or the
-packages.
+panel to load a dataset from the global environment or packages.
 
 ## Usage
 
@@ -16,7 +15,7 @@ dataviewer(..., background = NULL, port = NULL)
 - ...:
 
   One or more `data.frame` or `tibble` or `data.table` objects. If none
-  provided, an import UI is shown to load data interactively.
+  provided, an import UI is shown to load data.
 
 - background:
 
@@ -66,15 +65,18 @@ the
 
 ``` r
 if (interactive()) {
-    dataviewer(mtcars) # Opens in RStudio Viewer pane or default web browser
-    dataviewer(iris, mtcars) # Opens multiple datasets in separate tabs
-    dataviewer() # Opens the "Import Dataset" tab (foreground mode - console will be busy)
+  # Opens in RStudio Viewer pane or default web browser
+  dataviewer(mtcars)
+  # Opens multiple datasets in separate tabs
+  dataviewer(iris, mtcars)
+  # Opens the "Import Dataset" tab (foreground mode - console will be busy)
+  dataviewer()
 
-    # Run in foreground to enable the "Import Dataset" tab alongside 'mtcars'
-    dataviewer(mtcars, background = FALSE)
+  # Run in foreground to enable the "Import Dataset" tab alongside 'mtcars'
+  dataviewer(mtcars, background = FALSE)
 
-    # Stop background process
-    id <- dataviewer(mtcars, iris)
-    stop_dataviewer(id)
+  # Stop background process
+  id <- dataviewer(mtcars, iris)
+  stop_dataviewer(id)
 }
 ```

@@ -9,6 +9,8 @@
 
 - [Using Filter and
   Expressions](https://madhankumarnagaraji.github.io/dataviewR/articles/Filtering-Expressions.md):
+- [Interactive
+  Filtering](https://madhankumarnagaraji.github.io/dataviewR/articles/Interactive-Filtering.md):
 - [Exploring Multiple
   Datasets](https://madhankumarnagaraji.github.io/dataviewR/articles/Multiple-Datasets.md):
 - [Working with Clinical

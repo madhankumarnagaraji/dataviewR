@@ -1,13 +1,14 @@
-pandoc: 3.1.11
-pkgdown: 2.2.0
+pandoc: 3.8.3
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   adam-clinical-dataset: adam-clinical-dataset.html
   Exporting-and-Reproducibility: Exporting-and-Reproducibility.html
   Filtering-Expressions: Filtering-Expressions.html
+  Interactive-Filtering: Interactive-Filtering.html
   Introduction-to-dataviewR: Introduction-to-dataviewR.html
   Multiple-Datasets: Multiple-Datasets.html
-last_built: 2026-04-19T13:52Z
+last_built: 2026-12-21T19:08Z
 urls:
   reference: https://madhankumarnagaraji.github.io/dataviewR/reference
   article: https://madhankumarnagaraji.github.io/dataviewR/articles

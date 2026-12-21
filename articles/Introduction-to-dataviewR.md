@@ -55,6 +55,7 @@ the background option using `background = FALSE` argument but it keeps
 the console busy.
 
 ``` r
+
 library(dataviewR)
 
 dataviewer(iris) # Opens in RStudio Viewer pane or default web browser
@@ -73,6 +74,7 @@ You can now pass two or more datasets to view them within the same
 session.
 
 ``` r
+
 dataviewer(iris, mtcars) # Opens multiple datasets in separate tabs
 ```
 
@@ -101,9 +103,11 @@ Calling
 [`dataviewer()`](https://madhankumarnagaraji.github.io/dataviewR/reference/dataviewer.md)
 with no arguments opens the Import Panel in shiny application by
 default, letting you load the datasets either from the global
-environment or from the loaded packages.
+environment or from the loaded packages. You can also click **“Open Data
+Viewer”** under **Addins** which also does the same thing.
 
 ``` r
+
 dataviewer()
 ```
 
@@ -116,7 +120,8 @@ tab(s).
 
 When a dataset is loaded, you can:
 
-✔ Apply flexible row filters (with `dplyr` style expressions)  
+✔ Apply flexible row filtering using both interactive controls and
+`dplyr` style expressions  
 ✔ Select or deselect variables and sort columns  
 ✔ See distinct values for character/factor columns **(including NA)** in
 the quick filter box.  
@@ -129,6 +134,7 @@ This helps integrate interactive exploration into a scripted workflow.
 ## Typical Workflow Example
 
 ``` r
+
 library(dataviewR)
 
 # Explore data interactively
@@ -139,11 +145,13 @@ Hover to watch how dataviewR helps you explore a dataset and generate
 reproducible code.
 
 ``` r
+
 # After exploring, use the exported code:
 library(dplyr)
 
 iris |>
-  filter(Species == "setosa" & Petal.Width > 0.2) |>
+  filter(Petal.Width > 0.2) |>
+  filter_out(Species == "setosa") |>
   select(Petal.Length, Petal.Width, Species)
 ```
 
@@ -156,6 +164,8 @@ To dive deeper into individual features, see:
 
 - [Using Filters and
   Expressions](https://madhankumarnagaraji.github.io/dataviewR/articles/Filtering-Expressions.md)
+- [Interactive
+  Filtering](https://madhankumarnagaraji.github.io/dataviewR/articles/Interactive-Filtering.md)
 - [Exploring Multiple
   Datasets](https://madhankumarnagaraji.github.io/dataviewR/articles/Multiple-Datasets.md)
 - [Working with Clinical

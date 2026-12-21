@@ -1,17 +1,18 @@
 # Exporting data and Wrapping Up the Session
 
-## 1. Exporting & reproducing the data to work further
+## 1. Exporting & Reproducing the data to work further
 
-`dataviewR` provides the additional benefit of allowing you to download
-or copy the data you are working with, making it easy to export for
-further analysis, model building, or visualization.
+`dataviewR` allows you to export your filtered dataset, copy rows to the
+clipboard, and generate reproducible `R` code for further analysis,
+model building, or visualization.
 
-- To download the data, user can use download option provided in .csv or
-  .xlsx formats.
-- To copy the data, user is requested to use copy option provided.
-
-The copy/download feature only applies to the rows currently visible on
-the page you are viewing.
+- **Download CSV / Download Excel:** Download the data in either `.csv`
+  or `.xlsx` format using the available download options.
+- **Copy:** Use the Copy option to copy the data currently visible on
+  the page. Note that only the rows displayed on the current page are
+  copied.
+- **Generate R Code:** Generates reproducible `R` code reflecting the
+  applied filters and column selections for further analysis.
 
 `dataviewR` uses the `callr` package to run the shiny application in a
 background process. To manage and retrieve information about active
@@ -19,17 +20,18 @@ background process. To manage and retrieve information about active
 
 - `list_dataviewers` → Lists all active `dataviewR` sessions.
 - `stop_dataviewer` → To stop a specific or recent `dataviewR` session.
-- `stop_all_dataviewers`→ To stop all active `dataviewR` sessions.
+- `stop_all_dataviewers` → To stop all active `dataviewR` sessions.
 
 ## 2. To know the session information
 
 `list_dataviewers` provides information about the active sessions.
 
 ``` r
+
 list_dataviewers()
 ```
 
-``` console
+``` text
 Active background dataviewer processes:
 =======================================
 
@@ -46,6 +48,7 @@ To stop a recent dataviewR session user can simply use `stop_dataviewer`
 function as by default it stops the recent active session.
 
 ``` r
+
 stop_dataviewer()
 ```
 
@@ -53,8 +56,9 @@ To stop a specific or recent dataviewR session, user can use
 `stop_dataviewer` by providing the id of the session.
 
 ``` r
+
 id <- dataviewer(mtcars, iris)
-dataviewer(id = id)
+stop_dataviewer(id = id)
 ```
 
 the above code stops the session mentioned in id argument.
@@ -62,5 +66,6 @@ the above code stops the session mentioned in id argument.
 To stop all active sessions user needs to use `stop_all_dataviewers`
 
 ``` r
+
 stop_all_dataviewers()
 ```
