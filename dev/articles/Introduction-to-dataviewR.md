@@ -101,7 +101,8 @@ Calling
 [`dataviewer()`](https:/madhankumarnagaraji.github.io/dataviewR/dev/reference/dataviewer.md)
 with no arguments opens the Import Panel in shiny application by
 default, letting you load the datasets either from the global
-environment or from the loaded packages.
+environment or from the loaded packages. You can also click **“Open Data
+Viewer”** under **Addins** which also does the same thing.
 
 ``` r
 dataviewer()
