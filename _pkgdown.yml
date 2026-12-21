@@ -9,7 +9,7 @@ news:
 search:
   exclude: ['news/index.html']
 development:
-  mode: auto
+  mode: release
 
 navbar:
   structure:
