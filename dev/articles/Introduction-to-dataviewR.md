@@ -116,7 +116,8 @@ tab(s).
 
 When a dataset is loaded, you can:
 
-✔ Apply flexible row filters (with `dplyr` style expressions)  
+✔ Apply flexible row filtering using both interactive controls and
+`dplyr` style expressions  
 ✔ Select or deselect variables and sort columns  
 ✔ See distinct values for character/factor columns **(including NA)** in
 the quick filter box.  
@@ -143,7 +144,8 @@ reproducible code.
 library(dplyr)
 
 iris |>
-  filter(Species == "setosa" & Petal.Width > 0.2) |>
+  filter(Petal.Width > 0.2) |>
+  filter_out(Species == "setosa") |>
   select(Petal.Length, Petal.Width, Species)
 ```
 
@@ -156,6 +158,8 @@ To dive deeper into individual features, see:
 
 - [Using Filters and
   Expressions](https:/madhankumarnagaraji.github.io/dataviewR/dev/articles/Filtering-Expressions.md)
+- [Interactive
+  Filtering](https:/madhankumarnagaraji.github.io/dataviewR/dev/articles/Interactive-Filtering.md)
 - [Exploring Multiple
   Datasets](https:/madhankumarnagaraji.github.io/dataviewR/dev/articles/Multiple-Datasets.md)
 - [Working with Clinical
