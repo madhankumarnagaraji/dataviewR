@@ -27,6 +27,22 @@ dataviewer(mtcars)
 2. A type-specific filter widget is built for each selected variable, prefixed by the data-type icon.
 3. Adjust your selections and click **Submit** to apply the filter.
 
+<!-- https://www.veed.io/edit/d97e43d9-b262-4a74-b1e7-a652dca25f2d/media -->
+<p align="center" style="font-style: italic;">
+  Hover to watch how dataviewR helps you interactively filter a dataset and generate reproducible code.
+</p>
+
+<p align="center">
+<video 
+  src="figures/interactive_filter.mp4"
+  width="85%"
+  muted
+  playsinline
+  onmouseover="this.loop = true; this.play()"
+  onmouseout="this.loop = false; this.pause(); this.currentTime = 0;">
+</video>
+</p>
+
 When at least one interactive condition is active, the **Interactive Filtering** toolbar button highlights in **blue** with a checkmark (`✓`).
 
 ## 2. Supported Variable Types & Filter Widgets
@@ -44,9 +60,13 @@ When at least one interactive condition is active, the **Interactive Filtering**
 
 If a selected column contains only missing values (common in clinical ADaM/SDTM datasets), then the widget displays **"All values are NA"**.
 
+<p align="center"> <img src="figures/only_na_values.png" width="85%" alt="interactive filtering showing all NA values column"> </p>
+
 ## 3. Handling Missing Values
 
 Whenever a selected column contains at least one `NA` value, an **Include NA values** checkbox appears beneath its filter widget and is checked by default.
+
+<p align="center"> <img src="figures/handling_missing.png" width="85%" alt="interactive filtering showing the NA checkbox"> </p>
 
 ## 4. Applying & clearing filters
 

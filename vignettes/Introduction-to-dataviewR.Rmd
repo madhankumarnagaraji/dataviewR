@@ -152,7 +152,8 @@ dataviewer(iris)
 library(dplyr)
 
 iris |>
-  filter(Species == "setosa" & Petal.Width > 0.2) |>
+  filter(Petal.Width > 0.2) |>
+  filter_out(Species == "setosa") |>
   select(Petal.Length, Petal.Width, Species)
 ```
 
