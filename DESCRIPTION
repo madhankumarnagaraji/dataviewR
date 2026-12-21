@@ -21,7 +21,7 @@ Imports:
 	shinyWidgets,
 	dplyr (>= 1.2.0),
 	labelled,
-	forcats,
+	forcats (>=1.0.0),
 	stringr,
 	purrr,
 	tibble,
