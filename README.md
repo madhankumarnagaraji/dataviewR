@@ -22,7 +22,9 @@ stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://
 transforms the way you explore R data frames and tibbles. With its
 intuitive interface and advanced features, it provides comprehensive
 data exploration capabilities with automatic code generation for
-reproducible workflows.
+reproducible workflows. `dataviewR` is part of the growing
+[pharmaverse](https://pharmaverse.org) ecosystem and was featured at
+**R/Pharma 2026** event.
 
 ## ✨ Key Features
 
@@ -46,17 +48,6 @@ reproducible workflows.
   different screen sizes
 - **Export Capabilities**: Save your filtered and selected data for
   further analysis
-
-## 🌟 Ecosystem & Community
-
-- **pharmaverse Ecosystem**: `dataviewR` is part of the growing
-  [pharmaverse](https://pharmaverse.org) open-source clinical reporting
-  ecosystem — read the introductory post, [Meet dataviewR: The View()
-  You Always
-  Wanted](https://pharmaverse.github.io/blog/posts/2026-03-29-meet-dataviewr-the/meet-dataviewr-the-view-you-always-wanted.html).
-- **Featured at R/Pharma 2026**: Presented at the 2026 R/Pharma
-  Conference (APAC Connect) — watch [Explore better with dataviewR: The
-  Next Step Beyond View()](https://www.youtube.com/watch?v=TBTwtuaTqLg).
 
 ------------------------------------------------------------------------
 
@@ -112,7 +103,12 @@ dataviewer()
   Articles](https://madhankumarnagaraji.github.io/dataviewR/articles/index.html)
   — Feature demos and Tutorials  
 - [Reference
-  Documentation](https://madhankumarnagaraji.github.io/dataviewR/reference/index.html)
+  Documentation](https://madhankumarnagaraji.github.io/dataviewR/reference/index.html)  
+- [R/Pharma 2026 Talk](https://www.youtube.com/watch?v=TBTwtuaTqLg) —
+  *Explore better with dataviewR: The Next Step Beyond View()*  
+- [pharmaverse Blog
+  Post](https://pharmaverse.github.io/blog/posts/2026-03-29-meet-dataviewr-the/meet-dataviewr-the-view-you-always-wanted.html)
+  — *Meet dataviewR: The View() You Always Wanted*
 
 ## Contributing & Support
 
