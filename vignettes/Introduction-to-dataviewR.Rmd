@@ -100,7 +100,7 @@ Please check the [Exploring Multiple Datasets](Multiple-Datasets.html) article f
 ### 3️⃣ Launch without data (use the Import Panel)
 
 Calling `dataviewer()` with no arguments opens the Import Panel in shiny application by default, letting you load the datasets 
-either from the global environment or from the loaded packages.
+either from the global environment or from the loaded packages. You can also click **"Open Data Viewer"** under **Addins** which also does the same thing.
 
 ```r
 dataviewer()
@@ -114,7 +114,7 @@ Once imported, the viewer opens the selected dataset(s) in separate tab(s).
 
 When a dataset is loaded, you can:
 
-✔ Apply flexible row filters (with `dplyr` style expressions) <br>
+✔ Apply flexible row filtering using both interactive controls and `dplyr` style expressions <br>
 ✔ Select or deselect variables and sort columns <br>
 ✔ See distinct values for character/factor columns **(including NA)** in the quick filter box.<br>
 ✔ View metadata such as variable classes and attributes <br>
@@ -152,7 +152,8 @@ dataviewer(iris)
 library(dplyr)
 
 iris |>
-  filter(Species == "setosa" & Petal.Width > 0.2) |>
+  filter(Petal.Width > 0.2) |>
+  filter_out(Species == "setosa") |>
   select(Petal.Length, Petal.Width, Species)
 ```
 
@@ -163,6 +164,7 @@ The combination of interactive exploration + reproducible code makes dataviewR a
 To dive deeper into individual features, see:
 
 - [Using Filters and Expressions](Filtering-Expressions.html)
+- [Interactive Filtering](Interactive-Filtering.html)
 - [Exploring Multiple Datasets](Multiple-Datasets.html)
 - [Working with Clinical Datasets](adam-clinical-dataset.html)
 - [Exporting data and Wrapping Up the Session](Exporting-and-Reproducibility.html)

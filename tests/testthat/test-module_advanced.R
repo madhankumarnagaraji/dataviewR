@@ -15,7 +15,13 @@ test_that("Module: Handles Column Names with Spaces (Quoting)", {
     dataset_name = reactive("messy_data")
   ), {
     # Initialize
-    session$setInputs(columns = names(messy_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(messy_data),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
     # Select the column with a space
     session$setInputs(columns = c("Col A"))
@@ -26,7 +32,8 @@ test_that("Module: Handles Column Names with Spaces (Quoting)", {
     # 2. Check Code Generation - must use backticks: select(`Col A`)
     code <- generated_code()
     expect_match(code, "select\\(`Col A`\\)")
-    expect_false(grepl("select\\(Col A\\)", code)) # Should NOT see unquoted version
+    # Should NOT see unquoted version
+    expect_false(grepl("select\\(Col A\\)", code))
   })
 })
 
@@ -35,8 +42,8 @@ test_that("Module: NA display for character variables shows <NA>", {
   # so they are visible in the DT quick-filter box.
 
   char_na_data <- data.frame(
-    id      = 1:3,
-    label   = c("apple", NA_character_, "cherry"),
+    id = 1:3,
+    label = c("apple", NA_character_, "cherry"),
     stringsAsFactors = FALSE
   )
 
@@ -44,7 +51,13 @@ test_that("Module: NA display for character variables shows <NA>", {
     get_data = reactive(char_na_data),
     dataset_name = reactive("char_na_data")
   ), {
-    session$setInputs(columns = names(char_na_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(char_na_data),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
     res <- final_df()
 
@@ -61,7 +74,7 @@ test_that("Module: NA display for factor variables shows <NA>", {
   # consistent with the character NA behaviour.
 
   factor_data <- data.frame(
-    id  = 1:3,
+    id = 1:3,
     cat = factor(c("A", "B", NA)),
     stringsAsFactors = TRUE
   )
@@ -70,7 +83,13 @@ test_that("Module: NA display for factor variables shows <NA>", {
     get_data = reactive(factor_data),
     dataset_name = reactive("factor_data")
   ), {
-    session$setInputs(columns = names(factor_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(factor_data),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
     res <- final_df()
     res_cat <- res$cat
@@ -86,7 +105,7 @@ test_that("Module: NA display for factor variables shows <NA>", {
   })
 })
 
-test_that("Module: NA display for numeric/integer/logical types stays as true NA", {
+test_that("Module: NA display for numeric/integer/logical stays as true NA", {
   # Numeric and integer NAs must NOT be converted to strings. They remain
   # proper R NAs since final_df() only applies across() to character/factor
   # and logical columns, never to numeric/integer.
@@ -99,8 +118,8 @@ test_that("Module: NA display for numeric/integer/logical types stays as true NA
   # check that "TRUE" and "FALSE" appear as levels, with no lowercase versions.
 
   na_data <- data.frame(
-    int_col  = c(1L, NA_integer_, 3L),
-    dbl_col  = c(1.1, NA_real_,   3.3),
+    int_col = c(1L, NA_integer_, 3L),
+    dbl_col = c(1.1, NA_real_, 3.3),
     logi_col = c(TRUE, NA, FALSE),
     stringsAsFactors = FALSE
   )
@@ -109,26 +128,32 @@ test_that("Module: NA display for numeric/integer/logical types stays as true NA
     get_data = reactive(na_data),
     dataset_name = reactive("na_data")
   ), {
-    session$setInputs(columns = names(na_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(na_data),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
     res <- final_df()
 
-    # Integer column — second value must remain a true NA
+    # Integer column - second value must remain a true NA
     expect_true(is.na(res$int_col[2]))
 
-    # Double column — second value must remain a true NA
+    # Double column - second value must remain a true NA
     expect_true(is.na(res$dbl_col[2]))
 
-    # Logical column — must have been converted to a factor for display
+    # Logical column - must have been converted to a factor for display
     expect_true(is.factor(res$logi_col))
 
     # "TRUE" and "FALSE" (uppercase) must be factor levels.
     # We do NOT assert anything about the NA level name because its label
     # is forcats-version-dependent.
     logi_levels <- levels(res$logi_col)
-    expect_true("TRUE"  %in% logi_levels)
+    expect_true("TRUE" %in% logi_levels)
     expect_true("FALSE" %in% logi_levels)
-    expect_false("true"  %in% logi_levels)
+    expect_false("true" %in% logi_levels)
     expect_false("false" %in% logi_levels)
   })
 })
@@ -148,7 +173,13 @@ test_that("Module: Logical values display as uppercase TRUE/FALSE", {
     get_data = reactive(logical_data),
     dataset_name = reactive("logical_data")
   ), {
-    session$setInputs(columns = names(logical_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(logical_data),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
     res <- final_df()
 
@@ -170,14 +201,20 @@ test_that("Module: Generates valid code for complex filters", {
     get_data = reactive(mtcars),
     dataset_name = reactive("mtcars")
   ), {
-    session$setInputs(columns = names(mtcars), filter = "", load = 1)
+    session$setInputs(
+      columns = names(mtcars),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
-    # Test %in% operator
+    # Test '%in%' operator
     session$setInputs(filter = "cyl %in% c(4, 6)")
     session$setInputs(submit = 1)
 
     # Check data
-    expect_true(all(filter_df()$cyl %in% c(4, 6)))
+    expect_true(all(combined_filter_df()$cyl %in% c(4, 6)))
 
     # Check code
     code <- generated_code()
@@ -185,7 +222,7 @@ test_that("Module: Generates valid code for complex filters", {
   })
 })
 
-test_that("Module: Metadata contains expected col_type values for new datatypes", {
+test_that("Module: Metadata contains expected col_type for new datatypes", {
   # Verifies that meta_cols() correctly recognises integer, double, character,
   # factor, logical, datetime (POSIXct) and difftime columns, which all received
   # new/updated icons in this release.
@@ -193,7 +230,7 @@ test_that("Module: Metadata contains expected col_type values for new datatypes"
   # Key implementation details that shape how we test:
   #
   # 1. meta_cols() builds col_name as an HTML string:
-  #      "<span style='font-size:18px'>EMOJI</span> colname"
+  #    '<span style='font-size:18px'>EMOJI</span> colname'
   #    Stripping HTML tags with gsub("<[^>]+>", ...) removes <span> but leaves
   #    the emoji character(s) before the space and column name. We therefore
   #    use grepl() to check that each column name appears as a SUBSTRING of
@@ -202,7 +239,7 @@ test_that("Module: Metadata contains expected col_type values for new datatypes"
   # 2. labelled::generate_dictionary() only includes columns that have
   #    attributes (labels, etc.) or are recognised types. Plain integer/double/
   #    character columns with no variable labels may be absent from the result.
-  #    We therefore use class_df() — the direct dictionary output — as the
+  #    We therefore use class_df() - the direct dictionary output - as the
   #    ground truth for which columns ARE in the metadata, and only assert
   #    that those columns appear in meta_cols().
   #
@@ -215,7 +252,13 @@ test_that("Module: Metadata contains expected col_type values for new datatypes"
     get_data = reactive(iris),
     dataset_name = reactive("iris")
   ), {
-    session$setInputs(columns = names(iris), filter = "", load = 1)
+    session$setInputs(
+      columns = names(iris),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
     meta <- meta_cols()
 
@@ -244,31 +287,45 @@ test_that("Module: Metadata contains expected col_type values for new datatypes"
   # directly, which is the reactive that feeds the icon-selection case_when.
   typed_data <- data.frame(
     logi_col = c(TRUE, FALSE),
-    fct_col  = factor(c("x", "y")),
+    fct_col = factor(c("x", "y")),
     stringsAsFactors = FALSE
   )
   typed_data$dttm_col <- as.POSIXct(c("2024-01-01", "2024-01-02"), tz = "UTC")
-  typed_data$dur_col  <- as.difftime(c(10, 20), units = "secs")
+  typed_data$dur_col <- as.difftime(c(10, 20), units = "secs")
 
   testServer(dataviewer_tab_server, args = list(
     get_data = reactive(typed_data),
     dataset_name = reactive("typed_data")
   ), {
-    session$setInputs(columns = names(typed_data), filter = "", load = 1)
+    session$setInputs(
+      columns = names(typed_data),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
 
     cd <- class_df()
 
     # class_df() must produce rows for these columns if generate_dictionary
     # recognises them. If the dictionary returns empty for this machine's
     # labelled version, we skip rather than fail.
-    skip_if(nrow(cd) == 0, "labelled::generate_dictionary() returned no rows for typed_data on this system")
+    skip_if(
+      nrow(cd) == 0,
+      paste0(
+        "labelled::generate_dictionary() returned no rows",
+        " for typed_data on this system"
+      )
+    )
 
     recognised_cols <- cd$colname
 
     # For each recognised column, verify the col_type is one the server's
     # case_when handles (lgl, fct, dttm, drtn).
-    known_types <- c("int", "dbl", "chr", "fct", "lgl", "date", "dttm",
-                     "Period", "time", "drtn")
+    known_types <- c(
+      "int", "dbl", "chr", "fct", "lgl", "date", "dttm",
+      "Period", "time", "drtn"
+    )
 
     for (col in recognised_cols) {
       ct <- cd$col_type[cd$colname == col]
@@ -277,5 +334,87 @@ test_that("Module: Metadata contains expected col_type values for new datatypes"
         label = paste0(col, " col_type '", ct, "' must be a known type")
       )
     }
+  })
+})
+
+test_that("Module: Interactive Filtering handles special characters, NA defaults, Date, logical, all-NA, and POSIXct", {
+  inter_data <- data.frame(
+    AVALC = c("<2.2204", ">5.0", "NORMAL", NA_character_),
+    flag = c(TRUE, FALSE, TRUE, NA),
+    dt_col = as.Date(c("2024-01-01", "2024-01-10", "2024-01-20", NA)),
+    all_na_num = rep(NA_real_, 4),
+    all_na_date = as.Date(rep(NA_character_, 4)),
+    ts_col = as.POSIXct(
+      c("2024-01-01 08:00:00", "2024-01-02 08:00:00", "2024-01-03 08:00:00", NA),
+      tz = "UTC"
+    ),
+    stringsAsFactors = FALSE
+  )
+
+  testServer(dataviewer_tab_server, args = list(
+    get_data = reactive(inter_data),
+    dataset_name = reactive("inter_data")
+  ), {
+    session$setInputs(
+      columns = names(inter_data),
+      filter = "",
+      filter_out = "",
+      submit = 0,
+      clear = 0
+    )
+
+    # 1. Untouched widget with Include NA values = TRUE (default) produces no filter
+    session$setInputs(
+      inter_vars = c("AVALC", "all_na_num", "all_na_date", "ts_col"),
+      ifna_AVALC = TRUE,
+      ifna_all_na_num = TRUE,
+      ifna_all_na_date = TRUE
+    )
+    session$setInputs(inter_submit = 1)
+    expect_equal(applied_inter_condition(), "")
+    expect_equal(nrow(combined_filter_df()), 4)
+
+    # Unsupported POSIXct column displays info notice, type icons, and semi-bold NA message
+    ui_html <- as.character(output$custom_filter_ui$html)
+    expect_match(ui_html, "No filter widget for: ts_col")
+    expect_match(ui_html, "All values are NA\\.")
+    expect_match(ui_html, "font-weight: 600")
+    expect_match(ui_html, "font-size:18px")
+
+    # 2. Unchecking Include NA values on untouched categorical column filters !is.na()
+    session$setInputs(inter_vars = "AVALC", ifna_AVALC = FALSE)
+    session$setInputs(inter_submit = 2)
+    expect_equal(applied_inter_condition(), "!is.na(AVALC)")
+    expect_equal(nrow(combined_filter_df()), 3)
+
+    # 3. Special character "<2.2204" decodes without HTML entity escaping (&lt;)
+    all_avalc <- sort(unique(inter_data$AVALC[!is.na(inter_data$AVALC)]))
+    lt_key <- as.character(match("<2.2204", all_avalc))
+
+    session$setInputs(
+      inter_vars = "AVALC",
+      ifw_AVALC = lt_key,
+      ifna_AVALC = FALSE
+    )
+    session$setInputs(inter_submit = 3)
+    expect_equal(applied_inter_condition(), 'AVALC %in% "<2.2204"')
+    expect_false(grepl("&lt;", generated_code(), fixed = TRUE))
+    expect_equal(nrow(combined_filter_df()), 1)
+    expect_equal(combined_filter_df()$AVALC, "<2.2204")
+
+    # 4. Date and logical interactive widgets
+    session$setInputs(
+      inter_vars = c("flag", "dt_col"),
+      ifw_flag = "TRUE",
+      ifna_flag = FALSE,
+      ifw_dt_col = as.Date(c("2024-01-01", "2024-01-15")),
+      ifna_dt_col = FALSE
+    )
+    session$setInputs(inter_submit = 4)
+    expect_equal(
+      applied_inter_condition(),
+      'flag %in% c(TRUE) & dt_col >= as.Date("2024-01-01") & dt_col <= as.Date("2024-01-15")'
+    )
+    expect_equal(nrow(combined_filter_df()), 1)
   })
 })

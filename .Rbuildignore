@@ -10,3 +10,6 @@
 ^cran-comments\.md$
 ^README\.Rmd$
 ^Pharmaverse_blog$
+^\.lintr$
+^\.lycheeignore$
+^\.posit/assistant$
