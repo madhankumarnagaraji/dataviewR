@@ -56,8 +56,8 @@ dataviewer_ui_head <- function() {
           .top-footer {
             width: 100%;
             padding: 8px 12px;
-            background: #ffffff;
-            border-bottom: 1px solid #e1e1e1;
+            background: var(--bs-body-bg);
+            border-bottom: 1px solid var(--bs-border-color);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -100,7 +100,7 @@ dataviewer_ui_head <- function() {
             position: sticky;
             top: 0;
             z-index: 10;
-            background-color: white;
+            background-color: var(--bs-body-bg);
           }
 
           /* Prevent auto-scroll on focus for DataTable inputs */
@@ -114,18 +114,18 @@ dataviewer_ui_head <- function() {
             margin-top: 15px;
             padding: 10px;
             font-size: 14px;
-            color: #333;
-            background-color: #f9f9f9;
-            border: 1px solid #ddd;
+            color: var(--bs-body-color);
+            background-color: var(--bs-tertiary-bg);
+            border: 1px solid var(--bs-border-color);
             border-radius: 4px;
             display: inline-block;
           }
 
           .scrollable-checkbox{
             overflow-y: scroll;
-            border: 1px solid #ccc;
+            border: 1px solid var(--bs-border-color);
             padding: 1px;
-            background-color: #ffffff;
+            background-color: var(--bs-body-bg);
             overscroll-behavior: contain;
           }
 
@@ -133,7 +133,7 @@ dataviewer_ui_head <- function() {
             width: 15px;
           }
           .scrollable-checkbox::-webkit-scrollbar-track{
-            background-color: #ffffff;
+            background-color: var(--bs-body-bg);
           }
           .scrollable-checkbox::-webkit-scrollbar-thumb{
             background-color: #e1e1e1;
@@ -158,9 +158,9 @@ dataviewer_ui_head <- function() {
             font-size: 12px !important;
             line-height: 1.5 !important;
             border-radius: 3px !important;
-            border: 1px solid #ccc !important;
-            background-color: #fff !important;
-            color: #333 !important;
+            border: 1px solid var(--bs-border-color) !important;
+            background-color: var(--bs-body-bg) !important;
+            color: var(--bs-body-color) !important;
             cursor: pointer !important;
             text-decoration: none !important;
             display: inline-flex !important;
@@ -170,9 +170,9 @@ dataviewer_ui_head <- function() {
           }
 
           .dt-custom-download-btn:hover {
-            background-color: #e8e8e8 !important;
+            background-color: var(--bs-tertiary-bg) !important;
             border-color: #adadad !important;
-            color: #333 !important;
+            color: var(--bs-body-color) !important;
             text-decoration: none !important;
           }
 
